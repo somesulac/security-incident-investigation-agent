@@ -1,0 +1,29 @@
+name: Development CI
+
+on:
+  push:
+    branches:
+      - Development
+      - 'feature/**'
+
+  pull_request:
+    branches:
+      - Development
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Verify Python
+        run: |
+          python --version
+          python -m compileall .
