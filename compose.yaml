@@ -1,0 +1,68 @@
+services:
+  frontend:
+    build: ./frontend
+    ports: ["127.0.0.1:${FRONTEND_PORT:-5173}:80"]
+    depends_on:
+      - api
+    restart: unless-stopped
+  db:
+    image: postgres:17.4
+    restart: unless-stopped
+    ports: ["127.0.0.1:${DB_PORT:-55433}:5432"]
+    environment:
+      POSTGRES_USER: investigator
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-only}
+      POSTGRES_DB: investigator
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U investigator -d investigator"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  migrate:
+    build: ./backend
+    environment: &environment
+      DATABASE_URL: postgresql+psycopg://investigator:${POSTGRES_PASSWORD:-local-only}@db:5432/investigator
+      STORAGE_DIR: /data/evidence
+      PROVIDER: ${PROVIDER:-openai}
+      ENABLE_FAKE_PROVIDER: ${ENABLE_FAKE_PROVIDER:-false}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4.1-mini}
+      MODEL_TIMEOUT_SECONDS: ${MODEL_TIMEOUT_SECONDS:-45}
+      MODEL_OUTPUT_TOKENS: ${MODEL_OUTPUT_TOKENS:-6000}
+      MAX_FILE_BYTES: ${MAX_FILE_BYTES:-5242880}
+      MAX_FILES: ${MAX_FILES:-20}
+      MAX_RECORDS: ${MAX_RECORDS:-20000}
+      RETRIEVAL_LIMIT: ${RETRIEVAL_LIMIT:-60}
+      CONTEXT_CHARS: ${CONTEXT_CHARS:-60000}
+      RUN_TIMEOUT_SECONDS: ${RUN_TIMEOUT_SECONDS:-600}
+      EVIDENCE_WAIT_SECONDS: ${EVIDENCE_WAIT_SECONDS:-180}
+      LEASE_SECONDS: ${LEASE_SECONDS:-90}
+      MAX_JOB_ATTEMPTS: ${MAX_JOB_ATTEMPTS:-3}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+    command: [alembic, upgrade, head]
+    depends_on:
+      db:
+        condition: service_healthy
+  api:
+    build: ./backend
+    environment: *environment
+    ports: ["127.0.0.1:${API_PORT:-8000}:8000"]
+    volumes: ["evidence:/data/evidence"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+  worker:
+    build: ./backend
+    environment: *environment
+    command: [python, -m, app.worker]
+    volumes: ["evidence:/data/evidence"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+volumes:
+  database:
+  evidence:

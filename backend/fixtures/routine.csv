@@ -1,0 +1,4 @@
+timestamp,account,source_ip,system,action,resource,outcome,record_count
+2026-11-11T08:33:00Z,analyst_07,192.0.2.10,customer_db,SELECT,customers,success,80
+2026-11-11T08:48:00Z,analyst_07,192.0.2.10,customer_db,SELECT,customers,success,120
+2026-11-11T09:16:00Z,analyst_07,192.0.2.10,customer_db,SELECT,customers,success,50
