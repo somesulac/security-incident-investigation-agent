@@ -12,7 +12,9 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # Playwright 1.56.1 supports Ubuntu 24.04, not 26.04.
+    # Keep the runner fixed when ubuntu-latest moves to a newer release.
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:17.4

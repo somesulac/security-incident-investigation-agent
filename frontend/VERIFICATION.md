@@ -1,5 +1,9 @@
 # Frontend verification
 
+## CI runner compatibility
+
+Pinned `.github/workflows/development.yml` to `ubuntu-24.04` after a reported browser installation failure on Ubuntu 26.04. The pinned Playwright 1.56.1 recognizes Ubuntu 24.04 as supported, while its platform detection marks 26.04 unsupported. The browser installation command and dependency lockfile are unchanged. Checked the workflow diff and whitespace locally; the corrected GitHub Actions run has not been executed from this workspace.
+
 ## Conversation extension
 
 Added **Ask the investigation**, with a discoverable **Ask a follow-up question** jump action. The run-scoped panel persists multi-turn conversations through the backend, displays queued/running/failed states, shows provider labels, preserves a retry idempotency key, and opens reply citations in the source panel. It renders all conversation content as escaped text. Chat does not save approvals or modify findings.
