@@ -1,0 +1,3 @@
+[
+  {"timestamp":"2026-11-11T09:20:00+00:00","account":"analyst_07","system":"customer_db","action":"EXPORT","resource":"customers","outcome":"success","record_count":400,"bytes":48000}
+]

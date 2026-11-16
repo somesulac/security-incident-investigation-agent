@@ -1,0 +1,3 @@
+{"timestamp":"2026-11-11 14:03:00","user":"analyst_07","action":"SELECT","records":4}
+this is a malformed record
+{"timestamp":"invalid","user":"analyst_07","action":"SELECT","records":2}

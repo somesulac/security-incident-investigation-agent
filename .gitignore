@@ -218,3 +218,21 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local verification runtimes, databases, and original uploads
+.python-deps/
+.test-postgres/
+.test-postgres.log
+.test-storage/
+.test-*.json
+data/
+backend/data/
+
+# Frontend dependencies and browser verification artifacts
+node_modules/
+frontend/dist/
+.pnpm-store/
+frontend/test-results/
+frontend/playwright-report/
+*.tsbuildinfo
+.ui-*.png

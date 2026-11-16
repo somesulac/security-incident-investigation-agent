@@ -12,7 +12,26 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # Playwright 1.56.1 supports Ubuntu 24.04, not 26.04.
+    # Keep the runner fixed when ubuntu-latest moves to a newer release.
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17.4
+        env:
+          POSTGRES_USER: poc_test
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: poc_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U poc_test -d poc_test"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg://poc_test:test-only@localhost:5432/poc_test
+      TEST_DATABASE_URL: postgresql+psycopg://poc_test:test-only@localhost:5432/poc_test
+      PROVIDER: fake
+      ENABLE_FAKE_PROVIDER: "true"
 
     steps:
       - name: Checkout code
@@ -23,7 +42,35 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Verify Python
+      - name: Install pinned dependencies
+        run: pip install -r backend/requirements.lock
+      - name: Migrate clean PostgreSQL database
+        working-directory: backend
+        run: alembic upgrade head
+      - name: Test API, retrieval, and durable worker
+        working-directory: backend
+        run: python -m pytest -q tests
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install frontend dependencies and build
+        working-directory: frontend
         run: |
-          python --version
-          python -m compileall .
+          npm install --global pnpm@11.25.0
+          pnpm install --frozen-lockfile
+          pnpm build
+          pnpm exec playwright install --with-deps chromium
+      - name: Start API and worker for browser tests
+        working-directory: backend
+        run: |
+          python -m uvicorn app.api:app --host 127.0.0.1 --port 8000 --no-access-log > "$RUNNER_TEMP/api.log" 2>&1 &
+          python -m app.worker > "$RUNNER_TEMP/worker.log" 2>&1 &
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:8000/health/ready; then break; fi
+            sleep 1
+          done
+          curl --fail http://127.0.0.1:8000/health/ready
+      - name: Test complete frontend workflow
+        working-directory: frontend
+        run: pnpm test:e2e

@@ -1,1 +1,134 @@
-# security-incident-investigation-agent
+# Security Incident Investigation POC
+
+React frontend and Python/FastAPI backend for **Add evidence → Review investigation**, based on the supplied UI reference. PostgreSQL stores incidents, source versions, normalized events, retrieval chunks, durable jobs, run snapshots, findings/citations, questions and analyst answers. A separate worker parses uploads and runs bounded retrieval-augmented investigations.
+
+## Run locally
+
+Open Docker Desktop and wait until it shows **Engine running**. Docker Desktop being open does not automatically start this application's containers. Run the following in **Git Bash**:
+
+```bash
+cd /c/Users/somesulac/Downloads/poc/security-incident-investigation-agent
+bash scripts/start-demo.sh
+```
+
+The script builds/starts the containers and waits for the frontend and API to respond. It reuses the earlier `investigation-ui-check` project and its persistent volumes. It explicitly selects the **fake test provider**, so no API key is required and results are labelled as a demonstration. It never deletes volumes. To use alternate ports: `FRONTEND_PORT=15175 API_PORT=18002 bash scripts/start-demo.sh`.
+
+Open **http://127.0.0.1:15174** after the script reports it is ready. API docs: **http://127.0.0.1:18001/docs**.
+
+```bash
+# Check status or inspect errors:
+docker compose -p investigation-ui-check ps --all
+docker compose -p investigation-ui-check logs --tail=100 frontend api worker migrate db
+
+# Stop without removing data; start existing containers again later:
+docker compose -p investigation-ui-check stop
+docker compose -p investigation-ui-check start
+```
+
+`ERR_CONNECTION_REFUSED` means there is no reachable server on that port. Check Docker Engine, container status, and the published port before reopening the URL. `migrate` exiting with code 0 is expected; frontend, api, worker and db should be running.
+
+For **real AI**, use a separate Git Bash terminal and configure `.env` without overwriting an existing one:
+
+```bash
+cp -n .env.example .env
+notepad.exe .env
+# Set OPENAI_API_KEY and OPENAI_MODEL in .env. Keep the key on your computer.
+bash scripts/start-ai.sh
+```
+
+`start-ai.sh` selects OpenAI for both investigations and conversation, disables the fake provider, and uses the same 15174/18001 URLs. Do not run `start-demo.sh` when you want real AI: it selects the test provider. Both scripts reuse existing data. The generic Compose defaults remain ports 5173/8000 unless overridden. See [frontend setup and browser checks](frontend/README.md). Docker-only startup needs no host Node/Python installation. Liveness: `/health/live`; readiness: `/health/ready`. Optional API smoke and persistence check (requires host Python):
+
+```bash
+python -m venv .venv
+source .venv/Scripts/activate
+pip install -r backend/requirements.lock
+python backend/scripts/smoke.py --base-url http://127.0.0.1:18001
+docker compose -p investigation-ui-check restart frontend api worker db
+python backend/scripts/smoke.py --base-url http://127.0.0.1:18001 --verify-persistence
+```
+
+Keep named volumes. `docker compose -p investigation-ui-check down` preserves them; adding `-v` deletes evidence/history. Compose runs Alembic before API/worker startup. Configure through [.env.example](.env.example). `requirements.txt` pins direct dependencies; `requirements.lock` also pins tested transitive versions. No credentials are committed.
+
+Without Docker, create a local database, activate the environment, and use separate API/worker terminals with the same configuration:
+
+```bash
+export DATABASE_URL='postgresql+psycopg://USER:PASSWORD@127.0.0.1:5432/investigator'
+export STORAGE_DIR='C:/absolute/local/evidence'
+# Set provider settings as above in each terminal.
+cd backend
+alembic upgrade head
+uvicorn app.api:app --host 127.0.0.1 --port 8000 --no-access-log
+# Separate terminal, same environment and working directory:
+python -m app.worker
+# Third terminal from repository root:
+python backend/scripts/smoke.py
+```
+
+Settings also loads a `.env` from the process working directory. Use URL-escaped database credentials. The Compose password default is for this localhost POC only. Optional `DEFAULT_TIMEZONE` interprets naive timestamps; without it they remain unknown. Add it to the shared Compose environment if needed.
+
+## View stored data in desktop pgAdmin
+
+The Docker database is available at `127.0.0.1:55433` (override with `DB_PORT`). Apply this port mapping to an existing stack from Git Bash without changing its provider or frontend/API ports:
+
+```bash
+docker compose -p investigation-ui-check up -d --no-deps db
+```
+
+Register a server in desktop pgAdmin named `Investigation POC`. Use host `127.0.0.1`, port `55433`, maintenance database `investigator`, username `investigator`, and your `POSTGRES_PASSWORD` from `.env` (default `local-only`). The database password is separate from any pgAdmin master password. Expand **Databases > investigator > Schemas > public > Tables**. Right-click a table and choose **View/Edit Data > First 100 Rows**, or open the database's **Query Tool**:
+
+```sql
+SELECT id, title, status, created_at FROM incidents ORDER BY created_at DESC LIMIT 20;
+SELECT id, incident_id, sequence, status, provider, result FROM runs ORDER BY created_at DESC LIMIT 20;
+SELECT filename, status, parsed_count, rejected_count FROM evidence ORDER BY created_at DESC LIMIT 20;
+SELECT user_message, status, reply FROM chat_turns ORDER BY created_at DESC LIMIT 20;
+```
+
+The named database volume preserves existing records when the database container is recreated for port changes. Original upload bytes reside in the separate evidence volume. Saved investigations are not automatically used as a historical baseline.
+
+## API and approved screens
+
+[Frontend integration guide](backend/INTEGRATION.md) provides exact contracts, progress rendering, polling, source navigation, questions and rerun/history behavior. OpenAPI is `/openapi.json`; a generated snapshot is [backend/openapi.json](backend/openapi.json).
+
+- **Left:** `POST /incidents` with description; upload each multipart `file` separately to `/incidents/{id}/evidence`; poll per-file status; `POST /incidents/{id}/investigations` with an idempotency key. Optional title is an additive change preserving title-plus-description clients.
+- **Right:** poll `/incidents/{id}/investigations/{run_id}`; render evidence-derived title/entities/time range, cited findings, gaps/warnings and questions. Source previews use evidence IDs, versions and stable locators. Submit `/incidents/{id}/questions/{question_id}/answers`, add evidence, and start a new run. Earlier results remain immutable; `latest_successful_run_id` keeps them visible after failed reruns.
+
+Defaults: 20 files/incident, 5 MiB/file, 20,000 records/file, 60 retrieved events and 60,000 serialized model-context characters. One active run per incident; recommended UI upload concurrency is two. Overall counts/totals cover all usable snapshot events. Action/account breakdowns are capped at 20 groups, entities at 100 per field, correlations at 100. Coverage reports retrieval limits and parsing warnings.
+
+## Evidence and retrieval
+
+`app/storage.py` provides a storage protocol and persistent local implementation. UUID keys prevent filename path traversal. Streaming body/file limits apply. Uploads preserve original bytes and SHA-256; metadata and parse jobs commit together after atomic file publication. Crash-created orphan/partial files older than 24 hours are reconciled on worker startup. Uncertain commits never eagerly delete possibly referenced evidence.
+
+`app/parsing.py` implements CSV, JSON arrays, JSONL and strict UTF-8 text. Common aliases: user/username → account, src_ip → source IP, operation → action, rows_read/records → explicit count, application/database → system. See `ALIASES` for the full mapping. Unsupported schemas preserve searchable original content with limitations. Text retains physical line references without inventing event fields. Missing/invalid values and ambiguous times are reported. Partial parsing reports recovered/rejected counts; malformed records remain in original bytes but have no normalized preview event.
+
+`app/retrieval.py` is the explicit retrieval boundary. Parsing indexes one chunk per event. Retrieval combines incident/version-scoped SQL, parameterized entity/action/resource/time filters, PostgreSQL full-text search with a GIN expression index, deduplication, neighboring events and bounded fallback context. A run persists its manifest before generation, including references, exact aggregates/provenance, selected events, analyst context and coverage. No model-generated SQL is accepted. PostgreSQL/Python calculate counts, explicit volume sums and known-time ranges over the complete usable snapshot. Shared attributes correlate files without establishing causality.
+
+`app/provider.py` uses OpenAI `client.responses.parse(..., text_format=ModelOutput)` and validates references against the scoped retrieval manifest. SDK usage was checked against [official Structured Outputs documentation](https://developers.openai.com/api/docs/guides/structured-outputs). Model, timeout and output limits are configurable. At most one repair call is allowed per attempt; transient failures receive bounded retries. Mechanical checks verify schema and citation existence/scope, **not semantic entailment or model quality**. Evidence is untrusted data; the provider has no tools and cannot execute files or fetch URLs.
+
+Focused deterministic questions depend on observed actions. Explicit exports can ask approval with Approved/Not approved/Unknown; observed access asks whether expected. Read volume alone does not establish export, unusual behavior or malicious intent. Baseline gaps remain limitations; the fake provider always states that no baseline comparison was performed. Analyst labels are unauthenticated metadata. This synthetic localhost POC has no user authentication; incident scoping is not access control.
+
+## Durable processing
+
+`app/worker.py` uses PostgreSQL `FOR UPDATE SKIP LOCKED`, leases, heartbeats, attempt limits and expired-lease recovery. Publication checks the current lease token under a row lock; stale workers cannot overwrite results. Parse delivery and finding publication are idempotent. Findings/citations/questions and completed status publish atomically. An incident lock and partial unique index prevent concurrent active runs. Equivalent idempotent retries return 202 with the original run, even after uploads change.
+
+Accepted runs freeze evidence/answer membership. Pending evidence is awaited through delayed durable rescheduling; versions bind before retrieval. Partial/failed coverage is explicit; no usable events fails clearly. Runtime is bounded (default 10 minutes from acceptance); pending-file timeout is 3 minutes. Provider/model changes after acceptance fail the run instead of mislabelling provenance. Restarted workers resume persisted state. A crash after a model request but before commit may repeat the paid request; local publication remains idempotent, external billing cannot be exactly once.
+
+## Verification
+
+Tests require an isolated PostgreSQL database named with `poc_test`; they **truncate that database's application tables**. From `backend/`:
+
+```bash
+export DATABASE_URL='postgresql+psycopg://poc_test:PASSWORD@127.0.0.1:5432/poc_test'
+export TEST_DATABASE_URL="$DATABASE_URL"
+alembic upgrade head
+python -m pytest -q tests
+```
+
+GitHub Actions installs the lock, migrates a clean PostgreSQL service and runs tests. Synthetic fixtures cover routine access without baseline, explicit export with unknown approval, related login/access files, partial parsing and embedded malicious instructions. Contract tests use real SQL/FTS with the fake provider; no paid requests.
+
+## Investigation conversation
+
+After a run completes, click **Ask a follow-up question** or scroll to **Ask the investigation**. Ask questions such as “Is this activity unusual?”, “Which records support this finding?” or “What evidence is missing?”. The chat uses the selected run's evidence snapshot, retrieves relevant events for each question, and includes up to six prior completed turns. Replies include validated source/calculation links, limitations, and suggested follow-ups. PostgreSQL stores the conversation, so it survives reloads and service restarts. Switching runs switches conversations.
+
+Replies run in the durable worker with bounded retries, timeouts and citation validation. No real-provider failure falls back to a fake answer. Chat does not change evidence, approve activity or rewrite findings; save formal analyst answers through the existing question cards and rerun to incorporate new evidence/context. The fake provider can demonstrate the interface, but only the configured OpenAI provider generates real conversational answers. API keys are backend-only.
+
+See [backend verification](backend/VERIFICATION.md) and [frontend verification](frontend/VERIFICATION.md) for actual checks and limitations. Production deployment/access control, SIEM connectors and containment are outside scope. Shared instructions and foundation/UI briefs were located in the ancestor Downloads directory, outside the repository. Their incident contract and approved UI behavior were checked against this implementation; the supplied backend prompt and subsequent frontend/conversation requests extend their earlier scope.
