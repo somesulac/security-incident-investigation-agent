@@ -20,6 +20,8 @@ if ! timeout 30s docker info >/dev/null 2>&1; then
   exit 1
 fi
 docker compose -p "$COMPOSE_PROJECT_NAME" up --build -d
+# Refresh nginx's resolved backend address after an API container replacement.
+docker compose -p "$COMPOSE_PROJECT_NAME" restart frontend
 echo 'Waiting for API configuration, database and frontend readiness...'
 for ((attempt=1; attempt<=90; attempt++)); do
   if curl --fail --silent --max-time 3 "http://127.0.0.1:${API_PORT}/health/ready" >/dev/null &&

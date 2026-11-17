@@ -80,7 +80,9 @@ def test_paused_assistant_preserves_openai_investigation_analysis(client, monkey
     drain()
     completed = result(client, incident, run_id)
     assert completed['status'] == 'COMPLETED' and completed['provider'] == 'openai'
-    assert completed['result']['summary'] == summary
+    assert 'analyst_07: 1 recorded events (1 SELECT)' in completed['result']['summary']
+    assert 'SELECT: 123 recorded records' in completed['result']['summary']
+    assert completed['result']['summary_origin'] == 'calculated-evidence-v2'
     assert completed['result']['summary_citations'][0]['kind'] == 'aggregate'
     assert not client.get(endpoint(incident, run_id)).json()['can_chat']
     assert client.post('/alerts/refine', json={'description': 'Review access'}).status_code == 409

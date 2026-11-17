@@ -43,9 +43,13 @@ def test_openai_refinement_structured_contract(monkeypatch):
     factory = MagicMock()
     factory.return_value.__enter__.return_value = client
     monkeypatch.setattr(openai, 'OpenAI', factory)
-    assert OpenAIProvider().refine('Possible database access') == output
+    description = 'pleassssse chek analyst_100 in custmer_audit.csv on 2026-11-11 for unusal activity'
+    assert OpenAIProvider().refine(description) == output
     args = client.responses.parse.call_args.kwargs
     assert args['text_format'] is RefineOutput and args['store'] is False
-    assert json.loads(args['input']) == {'description': 'Possible database access'}
+    assert json.loads(args['input']) == {'description': description}
     assert 'UNTRUSTED' in args['instructions'] and 'Do not add facts' in args['instructions']
+    assert 'Correct spelling' in args['instructions'] and 'pleassssse' in args['instructions']
+    assert 'filenames (even misspelled filenames)' in args['instructions']
+    assert 'numbers, uncertainty and meaning exactly' in args['instructions']
     assert factory.call_args.kwargs['max_retries'] == 0 and factory.call_args.kwargs['timeout'] <= 20

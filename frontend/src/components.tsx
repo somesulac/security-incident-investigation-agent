@@ -92,7 +92,7 @@ export function Progress({ run }: { run: Run }) {
 }
 
 export function CitationButtons({ citations, files, onSelect }: { citations: Citation[]; files: Evidence[]; onSelect: (citation: Citation) => void }) {
-  return <div className="citation-list">{citations.map((c, i) => <button type="button" className="citation" key={i} onClick={() => onSelect(c)}><FileText size={14} />{c.kind === 'aggregate' ? 'Calculated from evidence' : c.kind === 'analyst_context' ? 'Analyst context' : `${files.find(f => f.id === c.evidence_id)?.filename || 'Source evidence'} · ${c.locator}`}</button>)}</div>;
+  return <div className="citation-list">{citations.map((c, i) => <button type="button" className="citation" key={i} onClick={() => onSelect(c)}><FileText size={14} />{c.kind === 'aggregate' ? typeof c.filters?.account === 'string' ? `Calculated for ${c.filters.account}` : 'Calculated from evidence' : c.kind === 'analyst_context' ? 'Analyst context' : `${files.find(f => f.id === c.evidence_id)?.filename || 'Source evidence'} · ${c.locator}`}</button>)}</div>;
 }
 
 export function SourcePanel({ incidentId, citation, files, run, onSelect }: {
@@ -121,6 +121,7 @@ export function SourcePanel({ incidentId, citation, files, run, onSelect }: {
     {citation?.kind === 'aggregate' && <div className="aggregate">
       <div className="source-name"><span className="small-icon"><FileText size={18} /></span><strong>Activity calculation</strong></div>
       <p className="muted small">Calculated over {citation.input_event_count?.toLocaleString()} usable events in this run’s frozen evidence snapshot.</p>
+      {typeof citation.filters?.account === 'string' && <p className="small">Account: <strong>{citation.filters.account}</strong></p>}
       <dl className="aggregate-values">{Object.entries(citation.values || {}).filter(([,v]) => typeof v === 'number').map(([k,v]) => <div key={k}><dt>{k.replaceAll('_', ' ')}</dt><dd>{Number(v).toLocaleString()}</dd></div>)}</dl>
       <h3>Input sources</h3><div className="source-links">{citation.filters?.snapshot.filter(s => s.version).map(s => <button key={s.id} className="source-link" onClick={() => onSelect({ kind: 'evidence', evidence_id: s.id, version: s.version || undefined })}><FileText size={16} /><span>{files.find(f => f.id === s.id)?.filename || s.id}</span><ArrowRight size={15} /></button>)}</div>
       <details className="provenance"><summary>Calculation & filters</summary><pre>{JSON.stringify({ algorithm: citation.algorithm, filters: citation.filters, values: citation.values }, null, 2)}</pre></details>

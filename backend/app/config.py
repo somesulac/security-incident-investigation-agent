@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     database_url: str = 'postgresql+psycopg://investigator:local-only@localhost:5432/investigator'
     storage_dir: str = './data/evidence'
     provider: str = 'openai'
+    app_instance: str = 'local'
     enable_fake_provider: bool = False
     openai_api_key: str = ''
     openai_model: str = 'gpt-4.1-mini'

@@ -6,6 +6,49 @@ import { execFileSync } from 'node:child_process';
 // provider explicitly; the browser always makes real HTTP requests, no API mocks.
 const fixture = (name: string) => path.resolve('../backend/fixtures', name);
 
+test('home, collapsible navigation and saved investigation directory work on desktop and mobile', async ({ page }) => {
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  const description = `Sidebar review navigation ${Date.now()}`;
+  const response = await page.request.post('/api/incidents', {data: {description}});
+  expect(response.status()).toBe(201);
+  const incident = await response.json();
+  await page.goto('/');
+  await expect(page).toHaveTitle('Security Incident Investigation Agent');
+  await expect(page.getByRole('heading', {name: 'Your investigation starts with evidence.'})).toBeVisible();
+  await expect(page.locator('.brand')).toHaveText('Security Incident Investigation Agent');
+  await expect(page.locator('.poc')).toHaveCount(0);
+  const nav = page.getByRole('navigation', {name: 'Main navigation'});
+  await expect(nav.getByRole('link', {name:'Home',exact:true})).toHaveAttribute('aria-current','page');
+  await page.getByRole('button', {name:'Collapse sidebar',exact:true}).click();
+  await expect(page.getByRole('button', {name:'Expand sidebar',exact:true})).toHaveAttribute('aria-expanded','false');
+  await nav.getByRole('link', {name:'Add Evidence',exact:true}).click();
+  await expect(page.getByRole('heading', {name:'What needs investigating?'})).toBeVisible();
+  await expect(page.locator('.lucide-sparkles')).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('button', {name:'Expand sidebar',exact:true})).toBeVisible();
+  await page.getByRole('button', {name:'Expand sidebar',exact:true}).click();
+  await nav.getByRole('link', {name:'Review Investigation',exact:true}).click();
+  await expect(page.getByRole('heading', {name:'Review Investigation',exact:true})).toBeVisible();
+  await page.locator(`.incident-list-item[href^="/incidents/${incident.id}"]`).click();
+  await expect(page).toHaveURL(new RegExp(`/incidents/${incident.id}`));
+  await expect(page.getByText(description, {exact:true})).toBeVisible();
+  await expect(nav.getByRole('link', {name:'Review Investigation',exact:true})).toHaveAttribute('aria-current','page');
+  await page.goto('/');
+  await page.screenshot({path:'../.ui-home-dark.png',fullPage:true});
+  await page.setViewportSize({width:390,height:844});
+  await page.getByRole('button', {name:'Open navigation',exact:true}).click();
+  await expect(nav.getByRole('link', {name:'Home',exact:true})).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', {name:'Open navigation',exact:true})).toBeFocused();
+  await page.getByRole('button', {name:'Open navigation',exact:true}).click();
+  await nav.getByRole('link', {name:'Add Evidence',exact:true}).click();
+  await expect(page.getByRole('heading', {name:'What needs investigating?'})).toBeVisible();
+  await expect(page.getByRole('button', {name:'Open navigation',exact:true})).toHaveAttribute('aria-expanded','false');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.screenshot({path:'../.ui-navigation-mobile.png',fullPage:true});
+  expect(errors).toEqual([]);
+});
+
 test('assistant commands pause chat and refinement while investigations keep running', async ({ page }) => {
   const project = process.env.ASSISTANT_TEST_PROJECT;
   test.skip(!project, 'Requires an explicitly named isolated Docker test project');
@@ -55,7 +98,7 @@ test('intake, cited source, clarification, additional evidence, rerun and histor
   await page.getByRole('button', { name: 'Investigate', exact: true }).click();
   await expect(page).toHaveURL(/\/incidents\/[a-f0-9-]+\?run=/);
   await expect(page.getByText('Review needed', { exact: true })).toBeVisible({ timeout: 45000 });
-  await expect(page.getByText('Demo results · Test provider', { exact: true })).toBeVisible();
+  await expect(page.getByText('Test-provider result', { exact: true })).toBeVisible();
   const analysis = page.getByRole('region', { name: 'What we found' });
   await expect(analysis).toBeVisible();
   await expect(analysis).toContainText('3 usable events');
@@ -149,7 +192,7 @@ test('mobile intake is usable and unsupported files are rejected', async ({ page
   await page.getByLabel('Alert or concern').fill('Review synthetic activity');
   await page.getByRole('button', { name: 'Refine with SIIA', exact: true }).click();
   const helper = page.getByRole('region', { name: 'Alert drafting assistant' });
-  await expect(helper.getByText('Demo suggestion', { exact: true })).toBeVisible();
+  await expect(helper.getByText('Test suggestion', { exact: true })).toBeVisible();
   await expect(page.getByLabel('Alert or concern')).toHaveValue('Review synthetic activity');
   await expect(helper.getByRole('heading', { name: 'Suggested evidence' })).toBeVisible();
   await page.screenshot({ path: '../.ui-refiner-mobile.png', fullPage: true });

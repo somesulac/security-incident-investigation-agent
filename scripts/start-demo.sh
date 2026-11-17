@@ -3,9 +3,14 @@ set -euo pipefail
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 
-export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-investigation-ui-check}"
-export FRONTEND_PORT="${FRONTEND_PORT:-15174}"
-export API_PORT="${API_PORT:-18001}"
+export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-investigation-ui-demo}"
+if [[ "$COMPOSE_PROJECT_NAME" == 'investigation-ui-check' ]]; then
+  echo 'The main application requires OpenAI. Use bash scripts/start-ai.sh.' >&2
+  exit 2
+fi
+export FRONTEND_PORT="${FRONTEND_PORT:-15175}"
+export API_PORT="${API_PORT:-18002}"
+export DB_PORT="${DB_PORT:-55434}"
 export PROVIDER=fake
 export ENABLE_FAKE_PROVIDER=true
 
@@ -17,6 +22,8 @@ if ! timeout 30s docker info >/dev/null 2>&1; then
 fi
 
 docker compose -p "$COMPOSE_PROJECT_NAME" up --build -d
+# Refresh nginx's resolved backend address after an API container replacement.
+docker compose -p "$COMPOSE_PROJECT_NAME" restart frontend
 echo 'Waiting for the API and frontend to become ready...'
 for ((attempt=1; attempt<=90; attempt++)); do
   if curl --fail --silent --max-time 3 "http://127.0.0.1:${API_PORT}/health/ready" >/dev/null &&

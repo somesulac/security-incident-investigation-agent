@@ -131,6 +131,25 @@ def incident(incident_id: UUID, session: DBSession = Depends(get_session)):
                             'latest_successful_run_id': success.id if success else None}
 
 
+@app.get('/incidents')
+def list_incidents(offset: int = Query(0, ge=0), limit: int = Query(12, ge=1, le=100),
+                   session: DBSession = Depends(get_session)):
+    latest_sequence = select(Run.incident_id, func.max(Run.sequence).label('sequence')).group_by(Run.incident_id).subquery()
+    latest = select(Run.incident_id, Run.id.label('run_id'), Run.status.label('run_status'),
+                    Run.provider, Run.result['title'].as_string().label('result_title')).join(
+        latest_sequence, (Run.incident_id == latest_sequence.c.incident_id) &
+        (Run.sequence == latest_sequence.c.sequence)).subquery()
+    rows = session.execute(select(Incident, latest.c.run_id, latest.c.run_status,
+                                  latest.c.provider, latest.c.result_title).outerjoin(
+        latest, Incident.id == latest.c.incident_id).order_by(
+        Incident.created_at.desc(), Incident.id.desc()).offset(offset).limit(limit + 1)).all()
+    return {'items': [serialize(obj) | {
+        'display_title': result_title or (obj.title if obj.title != 'Evidence review pending' else obj.description[:120]),
+        'latest_run_id': run_id, 'latest_run_status': status, 'provider': provider_name,
+    } for obj, run_id, status, provider_name, result_title in rows[:limit]],
+        'next_offset': offset + limit if len(rows) > limit else None}
+
+
 async def single_file(request: Request):
     form = await request.form()
     files = [(k, v) for k, v in form.multi_items() if isinstance(v, StarletteUploadFile)]
@@ -248,6 +267,7 @@ def investigate(incident_id: UUID, body: RunInput = RunInput(),
         raise APIError(422, 'no_evidence', 'Supply at least one usable or pending evidence file')
     sequence = (session.scalar(select(func.max(Run.sequence)).where(Run.incident_id == obj.id)) or 0) + 1
     run = Run(id=uid(), incident_id=obj.id, sequence=sequence, idempotency_key=idempotency_key,
+              prompt_version='investigation-v2-grounded',
               request_hash=fingerprint, evidence_snapshot=[
                   {'id': e.id, 'version': e.version if e.status in ('READY', 'PARTIAL') else None}
                   for e in evidence],

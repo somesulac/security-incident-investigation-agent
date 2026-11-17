@@ -12,7 +12,8 @@ from .models import Job, Run, Evidence, Event, Chunk, Finding, Citation, Questio
 from .parsing import parse, VERSION
 from .storage import LocalStorage
 from .retrieval import SQLRetriever
-from .provider import provider, validate_output
+from .provider import provider, validate_report, grounding_repair_message
+from .grounding import GroundingError, verified_summary
 
 log = logging.getLogger(__name__)
 
@@ -48,6 +49,8 @@ def fail_target(session, job, code, message=None):
 
 
 def safe_failure(exc):
+    if isinstance(exc, GroundingError):
+        return 'unsupported_model_claim', 'The response contained claims that could not be verified against the cited evidence. No new findings were published; rerun or add the missing evidence.'
     known = {
         'no_usable_evidence': 'No included evidence became usable before the evidence wait timeout.',
         'no_usable_events': 'The included evidence has no usable normalized events.',
@@ -191,19 +194,30 @@ def investigate(job_id, token, target):
     adapter, repair = provider(), None
     for attempt in range(2):
         try:
-            result = validate_output(adapter.generate(manifest, repair), manifest)
+            generated = adapter.generate(manifest, repair)
+            result, rejected = validate_report(generated, manifest)
             break
-        except ValueError:
+        except ValueError as exc:
             if attempt:
-                raise
-            repair = 'Previous structured output or citation validation failed. Use only supplied reference keys and the exact schema.'
+                if not isinstance(exc, GroundingError):
+                    raise
+                result, rejected = validate_report(generated, manifest, allow_partial=True)
+                break
+            repair = grounding_repair_message(exc) if isinstance(exc, GroundingError) else 'Use the exact schema and supplied citation reference keys.'
     with Session.begin() as session:
         job = fence(session, job_id, token)
         run = session.get(Run, target)
         if (now() - utc(run.created_at)).total_seconds() > settings().run_timeout_seconds:
             raise ValueError('run_runtime_limit')
         payload = result.model_dump()
-        payload['summary_citations'] = [manifest['references'][r] for r in payload.pop('summary_refs')]
+        # The primary summary is computed over all matching records, never a model's sample impression.
+        payload['summary'], summary_refs = verified_summary(manifest)
+        payload.pop('summary_refs')
+        payload['summary_citations'] = [manifest['references'][r] for r in summary_refs]
+        payload['summary_origin'] = 'calculated-evidence-v2'
+        payload['grounding'] = {'filtered_findings': rejected, 'summary': 'calculated'}
+        if rejected:
+            run.warnings = list(run.warnings) + ['Some AI interpretations failed verification and were omitted; calculated evidence totals remain available.']
         for finding in payload['findings']:
             refs = finding.pop('citation_refs')
             finding['id'] = uid()
@@ -213,13 +227,15 @@ def investigate(job_id, token, target):
             for citation in finding['citations']:
                 session.add(Citation(finding_id=finding['id'], content=citation))
         # Focused deterministic questions avoid asking about an export based on access volume.
-        exported = manifest['aggregates']['observed_export']
-        accessed = manifest['aggregates']['observed_access']
+        focused = manifest.get('focus', {}).get('account_summaries', {})
+        relevant = list(focused.values()) or [manifest['aggregates']]
+        exported = any(values['observed_export'] for values in relevant)
+        accessed = any(values['observed_access'] for values in relevant)
         questions = []
         relevant_question = 'Was the observed export approved?' if exported else 'Was the observed access expected?'
         answered = any(a['question'] == relevant_question for a in manifest['analyst_context'])
-        context_in_evidence = manifest['aggregates'][
-            'export_approval_in_evidence' if exported else 'access_expectation_in_evidence']
+        context_in_evidence = (all(not (values['export_approval_counts']['unknown'] or values['export_approval_counts']['conflicting'])
+                                  for values in relevant) if exported else manifest['aggregates']['access_expectation_in_evidence'])
         if accessed and not answered and not context_in_evidence:
             text = 'Was the observed export approved?' if exported else 'Was the observed access expected?'
             options = ['Approved', 'Not approved', 'Unknown'] if exported else ['Expected', 'Not expected', 'Unknown']
@@ -230,6 +246,11 @@ def investigate(job_id, token, target):
                        entities=manifest['entities'], timeline=manifest['timeline'], correlations=manifest['correlations'],
                        coverage=manifest['coverage'], warnings=run.warnings,
                        analyst_context=manifest['analyst_context'])
+        payload['focus'] = {key: manifest.get('focus', {}).get(key, []) for key in ('accounts', 'unmatched_accounts')}
+        if focused:
+            starts = [values['time_range']['start'] for values in relevant if values['time_range']['start']]
+            ends = [values['time_range']['end'] for values in relevant if values['time_range']['end']]
+            payload['observed_time_range'] = {'start': min(starts) if starts else None, 'end': max(ends) if ends else None}
         run.result, run.status, run.completed_at, run.error = payload, 'COMPLETED', now(), None
         job.status = 'DONE'
 

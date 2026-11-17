@@ -8,6 +8,9 @@ export type Incident = {
   id: string; title: string; description: string; status: string; created_at: string;
   display_title?: string; latest_run_id: string | null; latest_successful_run_id: string | null;
 };
+export type IncidentSummary = Omit<Incident, 'latest_successful_run_id'> & {
+  latest_run_status: Run['status'] | null; provider: string | null;
+};
 export type Snapshot = { id: string; version: number | null; parser_version?: string };
 export type Citation = {
   kind: 'evidence' | 'aggregate' | 'analyst_context'; evidence_id?: string; version?: number;
@@ -33,6 +36,8 @@ export type Run = {
   manifest?: { analyst_context: AnalystContext[]; references: Record<string, Citation> } | null;
   result?: {
     title: string; summary: string; summary_citations: Citation[];
+    summary_origin?: string;
+    focus?: {accounts: string[]; unmatched_accounts: string[]};
     findings: Finding[]; evidence_gaps: string[]; questions: Question[]; next_steps: string[];
     observed_time_range: { start: string | null; end: string | null };
     entities: Record<string, string[]>; warnings: string[]; analyst_context: AnalystContext[];

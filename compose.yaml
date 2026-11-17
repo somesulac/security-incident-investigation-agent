@@ -26,6 +26,7 @@ services:
       DATABASE_URL: postgresql+psycopg://investigator:${POSTGRES_PASSWORD:-local-only}@db:5432/investigator
       STORAGE_DIR: /data/evidence
       PROVIDER: ${PROVIDER:-openai}
+      APP_INSTANCE: ${COMPOSE_PROJECT_NAME:-security-incident-investigation-agent}
       ENABLE_FAKE_PROVIDER: ${ENABLE_FAKE_PROVIDER:-false}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4.1-mini}
