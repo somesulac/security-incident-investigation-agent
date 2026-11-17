@@ -1,15 +1,52 @@
 import { expect, test } from '@playwright/test';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 
 // These tests use a running API + PostgreSQL + worker. Enable the fake backend
 // provider explicitly; the browser always makes real HTTP requests, no API mocks.
 const fixture = (name: string) => path.resolve('../backend/fixtures', name);
+
+test('assistant commands pause chat and refinement while investigations keep running', async ({ page }) => {
+  const project = process.env.ASSISTANT_TEST_PROJECT;
+  test.skip(!project, 'Requires an explicitly named isolated Docker test project');
+  test.setTimeout(120000);
+  if (project !== 'investigation-ui-polish') throw new Error('Use the dedicated investigation-ui-polish stack');
+  const control = (action: string) => execFileSync(process.platform === 'win32' ? 'C:/Program Files/Git/bin/bash.exe' : 'bash',
+    ['scripts/assistant.sh', action], { cwd: path.resolve('..'), env: { ...process.env, COMPOSE_PROJECT_NAME: project }, timeout: 30000, encoding: 'utf8' });
+  control('start');
+  try {
+    await page.goto('/incidents/new');
+    await page.getByLabel('Alert or concern').fill('Review analyst_07 activity while conversations are paused');
+    await expect(page.getByRole('button', { name: 'Refine with SIIA', exact: true })).toBeEnabled();
+    expect(control('stop')).toContain('SIIA assistant: paused');
+    await expect(page.getByText('SIIA is paused. You can still investigate your alert.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Refine with SIIA', exact: true })).toBeDisabled();
+    await page.getByLabel('Upload evidence files').setInputFiles(fixture('routine.csv'));
+    await page.getByRole('button', { name: 'Investigate', exact: true }).click();
+    await expect(page.getByText('Review needed', { exact: true })).toBeVisible({ timeout: 45000 });
+    await expect(page.locator('.progress .complete')).toHaveCount(3);
+    await expect(page.getByRole('region', { name: 'What we found' })).toContainText('3 usable events');
+    const conversation = page.getByRole('region', { name: 'Conversation with SIIA' });
+    await expect(conversation.getByText('Paused', { exact: true })).toBeVisible();
+    await expect(conversation.getByLabel('Your question')).toBeDisabled();
+    expect(control('start')).toContain('SIIA assistant: running');
+    await expect(conversation.getByLabel('Your question')).toBeEnabled();
+    await conversation.getByLabel('Your question').fill('What happened?');
+    await conversation.getByRole('button', { name: 'Send message', exact: true }).click();
+    await expect(conversation.locator('.assistant-message')).toContainText('Test-provider reply:', { timeout: 45000 });
+  } finally { control('start'); }
+});
 
 test('intake, cited source, clarification, additional evidence, rerun and history', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.stack || error.message));
   await page.goto('/incidents/new');
   await expect(page.getByRole('heading', { name: 'What needs investigating?' })).toBeVisible();
+  await expect(page.getByText(/Use synthetic data/i)).toHaveCount(0);
+  await expect(page.locator('label[for="concern"] .required-marker')).toHaveText('*');
+  await expect(page.locator('label[for="evidence-files"] .required-marker')).toHaveText('*');
+  await expect(page.getByLabel('Alert or concern')).toHaveJSProperty('required', true);
+  await expect(page.getByLabel('Upload evidence files')).toHaveAttribute('aria-required', 'true');
   await expect(page.getByRole('button', { name: 'Investigate', exact: true })).toBeDisabled();
   await page.getByLabel('Alert or concern').fill('Review customer database access by analyst_07');
   await page.getByLabel('Upload evidence files').setInputFiles(fixture('routine.csv'));
@@ -18,32 +55,62 @@ test('intake, cited source, clarification, additional evidence, rerun and histor
   await page.getByRole('button', { name: 'Investigate', exact: true }).click();
   await expect(page).toHaveURL(/\/incidents\/[a-f0-9-]+\?run=/);
   await expect(page.getByText('Review needed', { exact: true })).toBeVisible({ timeout: 45000 });
-  await expect(page.getByText(/Test provider enabled/)).toBeVisible();
+  await expect(page.getByText('Demo results · Test provider', { exact: true })).toBeVisible();
+  const analysis = page.getByRole('region', { name: 'What we found' });
+  await expect(analysis).toBeVisible();
+  await expect(analysis).toContainText('3 usable events');
+  await expect(analysis).toHaveCSS('border-left-width', '4px');
+  await expect(page.locator('.progress .complete')).toHaveCount(3);
+  await expect(analysis.getByRole('button', { name: 'Calculated from evidence' })).toBeVisible();
+  await analysis.getByText('Original alert', { exact: true }).click();
+  await expect(analysis).toContainText('Review customer database access by analyst_07');
+  await analysis.getByText('Original alert', { exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Observed activity in supplied evidence' })).toBeVisible();
   await page.getByRole('button', { name: 'Calculated from evidence' }).last().click();
   await expect(page.getByText('Activity calculation', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'routine.csv', exact: true }).click();
   await expect(page.locator('.event-preview').first()).toContainText('analyst_07');
   await expect(page.locator('.event-preview').first()).toContainText('row:1');
-  const conversation = page.getByRole('region', { name: 'Investigation conversation' });
-  await expect(conversation.getByRole('heading', { name: 'Ask the investigation' })).toBeVisible();
+  const conversation = page.getByRole('region', { name: 'Conversation with SIIA' });
+  await page.getByRole('button', { name: 'Ask SIIA', exact: true }).click();
+  const assistantHeading = conversation.getByRole('heading', { name: 'SIIA', exact: true });
+  await expect(assistantHeading).toBeVisible();
+  const face = assistantHeading.locator('.assistant-name-face');
+  // Verify actual timed text changes, not just manually selected CSS frames.
+  await expect(face).toHaveText('IA', { timeout: 8000 });
+  await assistantHeading.screenshot({ path: '../.ui-siia-front.png' });
+  await expect(face).toHaveText('AI', { timeout: 8000 });
+  await assistantHeading.screenshot({ path: '../.ui-siia-back.png' });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(face).toHaveCSS('animation-name', 'none');
+  await expect(face).toHaveText('IA', { timeout: 8000 });
+  await expect(face).toHaveText('AI', { timeout: 8000 });
+  await expect(assistantHeading).toHaveAccessibleName('SIIA');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await conversation.getByLabel('Your question').fill('Is this activity unusual?');
   await conversation.getByRole('button', { name: 'Send message', exact: true }).click();
   await expect(conversation.locator('.assistant-message').first()).toContainText('Test-provider reply: this run contains 3 usable events', { timeout: 45000 });
   await conversation.getByLabel('Your question').fill('What evidence is missing?');
   await conversation.getByRole('button', { name: 'Send message', exact: true }).click();
   await expect(conversation.locator('.assistant-message')).toHaveCount(2);
+  await conversation.locator('.assistant-message').last().getByText('Reply details & limitations', { exact: true }).click();
   await expect(conversation.locator('.assistant-message').last()).toContainText('1 prior turns included', { timeout: 45000 });
+  await expect(conversation.locator('.assistant-message').last().locator('.chat-role').getByRole('img', { name: 'SIIA' })).toBeVisible();
   await conversation.getByRole('button', { name: 'Calculated from evidence' }).last().click();
   await expect(page.getByText('Activity calculation', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'routine.csv', exact: true }).click();
   await page.screenshot({ path: '../.ui-conversation.png', fullPage: true });
   await page.screenshot({ path: '../.ui-review.png', fullPage: true });
-  const firstRun = await page.getByLabel('Run history').inputValue();
+  const firstRun = await page.getByLabel('Investigation history').inputValue();
+  const firstRunName = await page.getByLabel('Investigation history').locator('option:checked').textContent();
+  expect(firstRunName).toContain('Review customer database access by analyst_07');
+  expect(firstRunName).toContain('routine.csv');
+  expect(firstRunName).toContain('v1');
   const url = page.url();
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Observed activity in supplied evidence' })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Investigation conversation' }).locator('.assistant-message')).toHaveCount(2);
+  await expect(page.getByRole('region', { name: 'Conversation with SIIA' }).locator('.assistant-message')).toHaveCount(2);
+  await expect(page.getByLabel('Investigation history').locator('option:checked')).toHaveText(firstRunName!);
   await page.getByRole('button', { name: 'Expected', exact: true }).click();
   await page.getByLabel('Additional context').fill('Routine approved reporting access.');
   await page.getByRole('button', { name: 'Save answer', exact: true }).click();
@@ -52,13 +119,17 @@ test('intake, cited source, clarification, additional evidence, rerun and histor
   await page.getByLabel('Upload evidence files').setInputFiles(fixture('export.json'));
   await expect(page.locator('.additional-upload .file-text').filter({ hasText: 'export.json' })).toBeVisible();
   await page.getByRole('button', { name: 'Rerun investigation', exact: true }).click();
-  await expect(page.getByLabel('Run history')).not.toHaveValue(firstRun);
+  await expect(page.getByLabel('Investigation history')).not.toHaveValue(firstRun);
   await expect(page.getByText('Review needed', { exact: true })).toBeVisible({ timeout: 45000 });
   await expect(page.getByRole('button', { name: 'Not approved', exact: true })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Investigation conversation' }).locator('.assistant-message')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Conversation with SIIA' }).locator('.assistant-message')).toHaveCount(0);
+  await expect(page.getByLabel('Investigation history').locator('option:checked')).toContainText('export.json');
+  await expect(page.getByLabel('Investigation history').locator('option:checked')).toContainText('v2');
   await expect(page.getByRole('heading', { name: 'Analyst context', exact: true })).toBeVisible();
-  await page.getByLabel('Run history').selectOption(firstRun);
-  await expect(page.getByText(/Viewing run 1/)).toBeVisible();
+  await page.getByLabel('Investigation history').selectOption(firstRun);
+  await expect(page.getByText(/Viewing saved investigation:/)).toBeVisible();
+  await expect(page.getByLabel('Investigation history').locator('option:checked')).toHaveText(firstRunName!);
+  await expect(page.getByLabel('Investigation history').locator('option:checked')).not.toContainText('export.json');
   await expect(page.getByText('Your input has been saved')).toBeVisible();
   await page.goto(url);
   await expect(page.getByRole('heading', { name: 'Observed activity in supplied evidence' })).toBeVisible();
@@ -74,7 +145,21 @@ test('intake, cited source, clarification, additional evidence, rerun and histor
 test('mobile intake is usable and unsupported files are rejected', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/incidents/new');
+  await expect(page.getByRole('button', { name: 'Refine with SIIA', exact: true })).toBeDisabled();
   await page.getByLabel('Alert or concern').fill('Review synthetic activity');
+  await page.getByRole('button', { name: 'Refine with SIIA', exact: true }).click();
+  const helper = page.getByRole('region', { name: 'Alert drafting assistant' });
+  await expect(helper.getByText('Demo suggestion', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Alert or concern')).toHaveValue('Review synthetic activity');
+  await expect(helper.getByRole('heading', { name: 'Suggested evidence' })).toBeVisible();
+  await page.screenshot({ path: '../.ui-refiner-mobile.png', fullPage: true });
+  await helper.getByRole('button', { name: 'Keep my text', exact: true }).click();
+  await expect(helper.locator('.alert-suggestion')).toHaveCount(0);
+  await expect(page.getByLabel('Alert or concern')).toHaveValue('Review synthetic activity');
+  await page.getByRole('button', { name: 'Refine with SIIA', exact: true }).click();
+  await helper.getByRole('button', { name: 'Use suggestion', exact: true }).click();
+  await expect(page.getByLabel('Alert or concern')).toHaveValue(/Investigate the following reported concern: Review synthetic activity/);
+  await expect(helper.locator('.alert-suggestion')).toHaveCount(0);
   await page.getByLabel('Upload evidence files').setInputFiles({ name: 'bad.zip', mimeType: 'application/zip', buffer: Buffer.from('not a supported file') });
   await expect(page.getByRole('alert')).toContainText('Choose CSV');
   await expect(page.getByRole('button', { name: 'Investigate', exact: true })).toBeDisabled();

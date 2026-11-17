@@ -1,0 +1,632 @@
+{
+  "synthetic": true,
+  "analyst_count": 100,
+  "event_count": 10307,
+  "record_count_total": 614838,
+  "bytes_total": 6704640,
+  "actions": {
+    "SELECT": 10000,
+    "EXPORT": 102,
+    "LOGIN": 105,
+    "LOGOUT": 100
+  },
+  "per_account": {
+    "analyst_001": {
+      "events": 103,
+      "select_records": 5374,
+      "export_records": 87,
+      "export_events": 1
+    },
+    "analyst_002": {
+      "events": 103,
+      "select_records": 5674,
+      "export_records": 124,
+      "export_events": 1
+    },
+    "analyst_003": {
+      "events": 103,
+      "select_records": 5337,
+      "export_records": 161,
+      "export_events": 1
+    },
+    "analyst_004": {
+      "events": 103,
+      "select_records": 5637,
+      "export_records": 198,
+      "export_events": 1
+    },
+    "analyst_005": {
+      "events": 103,
+      "select_records": 5300,
+      "export_records": 235,
+      "export_events": 1
+    },
+    "analyst_006": {
+      "events": 103,
+      "select_records": 5600,
+      "export_records": 272,
+      "export_events": 1
+    },
+    "analyst_007": {
+      "events": 103,
+      "select_records": 5263,
+      "export_records": 309,
+      "export_events": 1
+    },
+    "analyst_008": {
+      "events": 103,
+      "select_records": 5563,
+      "export_records": 346,
+      "export_events": 1
+    },
+    "analyst_009": {
+      "events": 103,
+      "select_records": 5863,
+      "export_records": 383,
+      "export_events": 1
+    },
+    "analyst_010": {
+      "events": 103,
+      "select_records": 5526,
+      "export_records": 420,
+      "export_events": 1
+    },
+    "analyst_011": {
+      "events": 103,
+      "select_records": 5826,
+      "export_records": 457,
+      "export_events": 1
+    },
+    "analyst_012": {
+      "events": 103,
+      "select_records": 5398,
+      "export_records": 494,
+      "export_events": 1
+    },
+    "analyst_013": {
+      "events": 103,
+      "select_records": 5698,
+      "export_records": 80,
+      "export_events": 1
+    },
+    "analyst_014": {
+      "events": 103,
+      "select_records": 5270,
+      "export_records": 117,
+      "export_events": 1
+    },
+    "analyst_015": {
+      "events": 103,
+      "select_records": 5570,
+      "export_records": 154,
+      "export_events": 1
+    },
+    "analyst_016": {
+      "events": 103,
+      "select_records": 5870,
+      "export_records": 191,
+      "export_events": 1
+    },
+    "analyst_017": {
+      "events": 103,
+      "select_records": 5442,
+      "export_records": 228,
+      "export_events": 1
+    },
+    "analyst_018": {
+      "events": 103,
+      "select_records": 5742,
+      "export_records": 265,
+      "export_events": 1
+    },
+    "analyst_019": {
+      "events": 103,
+      "select_records": 5314,
+      "export_records": 302,
+      "export_events": 1
+    },
+    "analyst_020": {
+      "events": 103,
+      "select_records": 5614,
+      "export_records": 339,
+      "export_events": 1
+    },
+    "analyst_021": {
+      "events": 103,
+      "select_records": 5186,
+      "export_records": 376,
+      "export_events": 1
+    },
+    "analyst_022": {
+      "events": 103,
+      "select_records": 5486,
+      "export_records": 413,
+      "export_events": 1
+    },
+    "analyst_023": {
+      "events": 103,
+      "select_records": 5786,
+      "export_records": 450,
+      "export_events": 1
+    },
+    "analyst_024": {
+      "events": 103,
+      "select_records": 5358,
+      "export_records": 487,
+      "export_events": 1
+    },
+    "analyst_025": {
+      "events": 103,
+      "select_records": 5658,
+      "export_records": 73,
+      "export_events": 1
+    },
+    "analyst_026": {
+      "events": 103,
+      "select_records": 5230,
+      "export_records": 110,
+      "export_events": 1
+    },
+    "analyst_027": {
+      "events": 103,
+      "select_records": 5530,
+      "export_records": 147,
+      "export_events": 1
+    },
+    "analyst_028": {
+      "events": 103,
+      "select_records": 5102,
+      "export_records": 184,
+      "export_events": 1
+    },
+    "analyst_029": {
+      "events": 103,
+      "select_records": 5402,
+      "export_records": 221,
+      "export_events": 1
+    },
+    "analyst_030": {
+      "events": 103,
+      "select_records": 5702,
+      "export_records": 258,
+      "export_events": 1
+    },
+    "analyst_031": {
+      "events": 103,
+      "select_records": 5274,
+      "export_records": 295,
+      "export_events": 1
+    },
+    "analyst_032": {
+      "events": 103,
+      "select_records": 5574,
+      "export_records": 332,
+      "export_events": 1
+    },
+    "analyst_033": {
+      "events": 103,
+      "select_records": 5237,
+      "export_records": 369,
+      "export_events": 1
+    },
+    "analyst_034": {
+      "events": 103,
+      "select_records": 5537,
+      "export_records": 406,
+      "export_events": 1
+    },
+    "analyst_035": {
+      "events": 103,
+      "select_records": 5200,
+      "export_records": 443,
+      "export_events": 1
+    },
+    "analyst_036": {
+      "events": 103,
+      "select_records": 5500,
+      "export_records": 480,
+      "export_events": 1
+    },
+    "analyst_037": {
+      "events": 103,
+      "select_records": 5800,
+      "export_records": 66,
+      "export_events": 1
+    },
+    "analyst_038": {
+      "events": 103,
+      "select_records": 5463,
+      "export_records": 103,
+      "export_events": 1
+    },
+    "analyst_039": {
+      "events": 103,
+      "select_records": 5763,
+      "export_records": 140,
+      "export_events": 1
+    },
+    "analyst_040": {
+      "events": 103,
+      "select_records": 5426,
+      "export_records": 177,
+      "export_events": 1
+    },
+    "analyst_041": {
+      "events": 103,
+      "select_records": 5726,
+      "export_records": 214,
+      "export_events": 1
+    },
+    "analyst_042": {
+      "events": 109,
+      "select_records": 14153,
+      "export_records": 25000,
+      "export_events": 3
+    },
+    "analyst_043": {
+      "events": 103,
+      "select_records": 5598,
+      "export_records": 288,
+      "export_events": 1
+    },
+    "analyst_044": {
+      "events": 103,
+      "select_records": 5898,
+      "export_records": 325,
+      "export_events": 1
+    },
+    "analyst_045": {
+      "events": 103,
+      "select_records": 5470,
+      "export_records": 362,
+      "export_events": 1
+    },
+    "analyst_046": {
+      "events": 103,
+      "select_records": 5770,
+      "export_records": 399,
+      "export_events": 1
+    },
+    "analyst_047": {
+      "events": 103,
+      "select_records": 5342,
+      "export_records": 436,
+      "export_events": 1
+    },
+    "analyst_048": {
+      "events": 103,
+      "select_records": 5642,
+      "export_records": 473,
+      "export_events": 1
+    },
+    "analyst_049": {
+      "events": 103,
+      "select_records": 5214,
+      "export_records": 59,
+      "export_events": 1
+    },
+    "analyst_050": {
+      "events": 103,
+      "select_records": 5514,
+      "export_records": 96,
+      "export_events": 1
+    },
+    "analyst_051": {
+      "events": 103,
+      "select_records": 5814,
+      "export_records": 133,
+      "export_events": 1
+    },
+    "analyst_052": {
+      "events": 103,
+      "select_records": 5386,
+      "export_records": 170,
+      "export_events": 1
+    },
+    "analyst_053": {
+      "events": 103,
+      "select_records": 5686,
+      "export_records": 207,
+      "export_events": 1
+    },
+    "analyst_054": {
+      "events": 103,
+      "select_records": 5258,
+      "export_records": 244,
+      "export_events": 1
+    },
+    "analyst_055": {
+      "events": 103,
+      "select_records": 5558,
+      "export_records": 281,
+      "export_events": 1
+    },
+    "analyst_056": {
+      "events": 103,
+      "select_records": 5130,
+      "export_records": 318,
+      "export_events": 1
+    },
+    "analyst_057": {
+      "events": 103,
+      "select_records": 5430,
+      "export_records": 355,
+      "export_events": 1
+    },
+    "analyst_058": {
+      "events": 103,
+      "select_records": 5730,
+      "export_records": 392,
+      "export_events": 1
+    },
+    "analyst_059": {
+      "events": 103,
+      "select_records": 5302,
+      "export_records": 429,
+      "export_events": 1
+    },
+    "analyst_060": {
+      "events": 103,
+      "select_records": 5602,
+      "export_records": 466,
+      "export_events": 1
+    },
+    "analyst_061": {
+      "events": 103,
+      "select_records": 5174,
+      "export_records": 52,
+      "export_events": 1
+    },
+    "analyst_062": {
+      "events": 103,
+      "select_records": 5474,
+      "export_records": 89,
+      "export_events": 1
+    },
+    "analyst_063": {
+      "events": 103,
+      "select_records": 5137,
+      "export_records": 126,
+      "export_events": 1
+    },
+    "analyst_064": {
+      "events": 103,
+      "select_records": 5437,
+      "export_records": 163,
+      "export_events": 1
+    },
+    "analyst_065": {
+      "events": 103,
+      "select_records": 5737,
+      "export_records": 200,
+      "export_events": 1
+    },
+    "analyst_066": {
+      "events": 103,
+      "select_records": 5400,
+      "export_records": 237,
+      "export_events": 1
+    },
+    "analyst_067": {
+      "events": 103,
+      "select_records": 5700,
+      "export_records": 274,
+      "export_events": 1
+    },
+    "analyst_068": {
+      "events": 103,
+      "select_records": 5363,
+      "export_records": 311,
+      "export_events": 1
+    },
+    "analyst_069": {
+      "events": 103,
+      "select_records": 5663,
+      "export_records": 348,
+      "export_events": 1
+    },
+    "analyst_070": {
+      "events": 103,
+      "select_records": 5326,
+      "export_records": 385,
+      "export_events": 1
+    },
+    "analyst_071": {
+      "events": 103,
+      "select_records": 5626,
+      "export_records": 422,
+      "export_events": 1
+    },
+    "analyst_072": {
+      "events": 103,
+      "select_records": 5926,
+      "export_records": 459,
+      "export_events": 1
+    },
+    "analyst_073": {
+      "events": 103,
+      "select_records": 5498,
+      "export_records": 496,
+      "export_events": 1
+    },
+    "analyst_074": {
+      "events": 103,
+      "select_records": 5798,
+      "export_records": 82,
+      "export_events": 1
+    },
+    "analyst_075": {
+      "events": 103,
+      "select_records": 5370,
+      "export_records": 119,
+      "export_events": 1
+    },
+    "analyst_076": {
+      "events": 103,
+      "select_records": 5670,
+      "export_records": 156,
+      "export_events": 1
+    },
+    "analyst_077": {
+      "events": 103,
+      "select_records": 5242,
+      "export_records": 193,
+      "export_events": 1
+    },
+    "analyst_078": {
+      "events": 103,
+      "select_records": 5542,
+      "export_records": 230,
+      "export_events": 1
+    },
+    "analyst_079": {
+      "events": 103,
+      "select_records": 5842,
+      "export_records": 267,
+      "export_events": 1
+    },
+    "analyst_080": {
+      "events": 103,
+      "select_records": 5414,
+      "export_records": 304,
+      "export_events": 1
+    },
+    "analyst_081": {
+      "events": 103,
+      "select_records": 5714,
+      "export_records": 341,
+      "export_events": 1
+    },
+    "analyst_082": {
+      "events": 103,
+      "select_records": 5286,
+      "export_records": 378,
+      "export_events": 1
+    },
+    "analyst_083": {
+      "events": 103,
+      "select_records": 5586,
+      "export_records": 415,
+      "export_events": 1
+    },
+    "analyst_084": {
+      "events": 103,
+      "select_records": 5158,
+      "export_records": 452,
+      "export_events": 1
+    },
+    "analyst_085": {
+      "events": 103,
+      "select_records": 5458,
+      "export_records": 489,
+      "export_events": 1
+    },
+    "analyst_086": {
+      "events": 103,
+      "select_records": 5758,
+      "export_records": 75,
+      "export_events": 1
+    },
+    "analyst_087": {
+      "events": 104,
+      "select_records": 5330,
+      "export_records": 4000,
+      "export_events": 1
+    },
+    "analyst_088": {
+      "events": 103,
+      "select_records": 5630,
+      "export_records": 149,
+      "export_events": 1
+    },
+    "analyst_089": {
+      "events": 103,
+      "select_records": 5202,
+      "export_records": 186,
+      "export_events": 1
+    },
+    "analyst_090": {
+      "events": 103,
+      "select_records": 5502,
+      "export_records": 223,
+      "export_events": 1
+    },
+    "analyst_091": {
+      "events": 103,
+      "select_records": 5074,
+      "export_records": 260,
+      "export_events": 1
+    },
+    "analyst_092": {
+      "events": 103,
+      "select_records": 5374,
+      "export_records": 297,
+      "export_events": 1
+    },
+    "analyst_093": {
+      "events": 103,
+      "select_records": 5674,
+      "export_records": 334,
+      "export_events": 1
+    },
+    "analyst_094": {
+      "events": 103,
+      "select_records": 5337,
+      "export_records": 371,
+      "export_events": 1
+    },
+    "analyst_095": {
+      "events": 103,
+      "select_records": 5637,
+      "export_records": 408,
+      "export_events": 1
+    },
+    "analyst_096": {
+      "events": 103,
+      "select_records": 5300,
+      "export_records": 445,
+      "export_events": 1
+    },
+    "analyst_097": {
+      "events": 103,
+      "select_records": 5600,
+      "export_records": 482,
+      "export_events": 1
+    },
+    "analyst_098": {
+      "events": 103,
+      "select_records": 5263,
+      "export_records": 68,
+      "export_events": 1
+    },
+    "analyst_099": {
+      "events": 103,
+      "select_records": 5563,
+      "export_records": 105,
+      "export_events": 1
+    },
+    "analyst_100": {
+      "events": 103,
+      "select_records": 5863,
+      "export_records": 142,
+      "export_events": 1
+    }
+  },
+  "files": {
+    "database_access.csv": {
+      "events": 10000,
+      "size_bytes": 949415,
+      "sha256": "427b6fc4bf4232dcdcc6a7774f300de6ef38bc20298e1ca4dda91a66159217ac"
+    },
+    "database_exports.json": {
+      "events": 102,
+      "size_bytes": 36686,
+      "sha256": "4f52ab1f613e991649793eaaab351ac98ff4bbe266c1c6a5276b8c956fa5f8cd"
+    },
+    "authentication.jsonl": {
+      "events": 205,
+      "size_bytes": 40418,
+      "sha256": "c0368a506ba171e9d05cd205faec00d82c4ed3348a8835b44886a52be9cddd91"
+    }
+  }
+}

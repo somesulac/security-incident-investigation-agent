@@ -3,6 +3,7 @@ export type Evidence = {
   status: 'UPLOADED' | 'PROCESSING' | 'READY' | 'PARTIAL' | 'FAILED'; version: number;
   parsed_count: number; rejected_count: number; warnings: string[]; error: string | null;
 };
+export type AlertSuggestion = {refined_alert: string; suggested_evidence: string[]; provider: string; model: string};
 export type Incident = {
   id: string; title: string; description: string; status: string; created_at: string;
   display_title?: string; latest_run_id: string | null; latest_successful_run_id: string | null;
@@ -53,4 +54,4 @@ export type ChatTurn = {
     coverage: {retrieved_events: number; total_events: number}; history_turns_included: number };
 };
 export type ChatHistory = {items: ChatTurn[]; next_after: number | null; provider: string; model: string;
-  configured: boolean; can_chat: boolean; turn_limit: number};
+  configured: boolean; assistant_enabled: boolean; can_chat: boolean; turn_limit: number};

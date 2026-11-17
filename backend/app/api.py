@@ -11,10 +11,11 @@ from sqlalchemy.exc import SQLAlchemyError
 from .config import settings
 from .db import get_session, uid
 from .models import Incident, Evidence, Event, Run, Job, Question, Answer, ChatTurn
-from .schemas import IncidentInput, RunInput, AnswerInput, ChatInput
+from .schemas import IncidentInput, RunInput, AnswerInput, ChatInput, RefineInput, RefineOutput
 from .storage import LocalStorage
-from .provider import check_configuration
+from .provider import check_configuration, provider
 from .limits import UploadBodyLimit
+from .assistant_control import assistant_enabled
 from starlette.datastructures import UploadFile as StarletteUploadFile
 
 app = FastAPI(title='Security Incident Investigation POC', version='1.0.0')
@@ -88,6 +89,28 @@ def ready(session: DBSession = Depends(get_session)):
     except ValueError:
         checks['provider_configuration'] = False
     return JSONResponse(status_code=200 if all(checks.values()) else 503, content={'checks': checks})
+
+
+@app.get('/assistant/status')
+def assistant_status():
+    return {'enabled': assistant_enabled()}
+
+
+@app.post('/alerts/refine')
+def refine_alert(body: RefineInput):
+    from openai import OpenAIError
+    if not assistant_enabled():
+        raise APIError(409, 'assistant_paused', 'SIIA is paused. You can still investigate your original alert.')
+    try:
+        check_configuration()
+    except ValueError:
+        raise APIError(503, 'provider_not_configured', 'Connect the AI provider to use alert refinement.')
+    try:
+        output = RefineOutput.model_validate(provider().refine(body.description))
+    except (OpenAIError, ValueError):
+        raise APIError(502, 'refinement_failed', 'Could not refine the alert. Your original text is unchanged; try again.')
+    cfg = settings()
+    return output.model_dump() | {'provider': cfg.provider, 'model': cfg.openai_model if cfg.provider == 'openai' else 'deterministic-test'}
 
 
 @app.post('/incidents', status_code=201)
@@ -264,6 +287,7 @@ def answer(incident_id: UUID, question_id: UUID, body: AnswerInput, session: DBS
 def chat_history(incident_id: UUID, run_id: UUID, after: int = Query(0, ge=0),
                  limit: int = Query(100, ge=1, le=100), session: DBSession = Depends(get_session)):
     run = get_owned(session, Run, run_id, incident_id)
+    enabled = assistant_enabled()
     turns = session.scalars(select(ChatTurn).where(ChatTurn.incident_id == str(incident_id),
         ChatTurn.run_id == run.id, ChatTurn.sequence > after).order_by(ChatTurn.sequence).limit(limit + 1)).all()
     configured = True
@@ -275,7 +299,8 @@ def chat_history(incident_id: UUID, run_id: UUID, after: int = Query(0, ge=0),
             'next_after': turns[limit - 1].sequence if len(turns) > limit else None,
             'provider': settings().provider,
             'model': settings().openai_model if settings().provider == 'openai' else 'deterministic-test-v1',
-            'configured': configured, 'can_chat': run.status == 'COMPLETED', 'turn_limit': 100}
+            'assistant_enabled': enabled,
+            'configured': configured, 'can_chat': run.status == 'COMPLETED' and enabled, 'turn_limit': 100}
 
 
 @app.post('/incidents/{incident_id}/investigations/{run_id}/chat', status_code=202)
@@ -289,6 +314,8 @@ def chat_send(incident_id: UUID, run_id: UUID, body: ChatInput,
         if previous.user_message != body.message:
             raise APIError(409, 'idempotency_conflict', 'Key was used for a different message')
         return serialize(previous, ('context', 'idempotency_key'))
+    if not assistant_enabled():
+        raise APIError(409, 'assistant_paused', 'SIIA conversations are paused. Saved messages are still available.')
     if run.status != 'COMPLETED' or not run.manifest:
         raise APIError(409, 'run_not_completed', 'Complete an investigation before starting its conversation')
     try:

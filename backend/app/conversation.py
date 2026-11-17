@@ -6,6 +6,13 @@ from .db import Session, now
 from .models import ChatTurn, Run
 from .provider import provider, validate_chat_output
 from .retrieval import SQLRetriever
+from .assistant_control import assistant_enabled
+
+
+def cancel_paused_turn(job, turn):
+    turn.status, turn.completed_at = 'FAILED', now()
+    turn.error = {'code': 'assistant_paused', 'message': 'SIIA was paused before this reply. Resume the assistant and send your question again.'}
+    job.status = 'DONE'
 
 
 def build_context(session, turn, run):
@@ -46,6 +53,9 @@ def process_chat(job_id, token, target):
         if turn.status in ('COMPLETED', 'FAILED'):
             job.status = 'DONE'
             return
+        if not assistant_enabled():
+            cancel_paused_turn(job, turn)
+            return
         if (now() - utc(turn.created_at)).total_seconds() > settings().run_timeout_seconds:
             raise ValueError('run_runtime_limit')
         if turn.provider != settings().provider or (turn.provider == 'openai' and turn.model != settings().openai_model):
@@ -59,6 +69,11 @@ def process_chat(job_id, token, target):
         context = turn.context
     adapter, repair = provider(), None
     for attempt in range(2):
+        # Recheck immediately before each provider call, including a repair.
+        if not assistant_enabled():
+            with Session.begin() as session:
+                cancel_paused_turn(fence(session, job_id, token), session.get(ChatTurn, target))
+            return
         try:
             output = validate_chat_output(adapter.converse(context, repair), context['manifest'])
             break
