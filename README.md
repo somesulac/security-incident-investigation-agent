@@ -127,7 +127,26 @@ GitHub Actions installs the lock, migrates a clean PostgreSQL service and runs t
 
 ## Investigation conversation
 
-After a run completes, click **Ask a follow-up question** or scroll to **Ask the investigation**. Ask questions such as “Is this activity unusual?”, “Which records support this finding?” or “What evidence is missing?”. The chat uses the selected run's evidence snapshot, retrieves relevant events for each question, and includes up to six prior completed turns. Replies include validated source/calculation links, limitations, and suggested follow-ups. PostgreSQL stores the conversation, so it survives reloads and service restarts. Switching runs switches conversations.
+Pause or resume only the SIIA assistant from **Git Bash**, while the application is running:
+
+```bash
+bash scripts/stop-assistant.sh
+bash scripts/start-assistant.sh
+# Check its current state:
+bash scripts/assistant.sh status
+```
+
+These commands control conversations and alert refinement across the app. They do not change the AI provider or stop investigations, uploads, the UI, API, worker or database. The **What we found** analysis box below the green progress icons continues to work. New assistant requests are blocked while paused. The worker cancels queued replies it encounters without calling the provider; resend those questions after resuming. Requests already sent to the provider may finish. Saved messages remain readable. The pause state persists in the shared local evidence volume across container/application restarts, so use `start-assistant.sh` to resume after restarting. UI controls update automatically within a few seconds. Set `COMPOSE_PROJECT_NAME` to target an alternate stack.
+
+If **What we found** shows only “The supplied evidence contains ... usable events. Interpretation requires context.” with a demo label, that run used the test provider. Run `bash scripts/start-ai.sh` to restore real AI investigations, then click **Rerun investigation**. Saved demo results remain unchanged in history. `start-assistant.sh` only resumes chat/refinement; it does not select OpenAI. To pause chat/refinement while retaining real AI analysis, use `stop-assistant.sh` after starting in AI mode.
+
+On the first page, enter your concern and click **Refine with SIIA** for a clearer draft and suggested evidence types. Review the preview, then choose **Use suggestion** or **Keep my text**. It uses only your description, creates no incident, and reads no files. Editing the description invalidates pending suggestions. Demo mode labels the deterministic preview; OpenAI failures preserve the original without a demo fallback. The helper uses the same backend provider/key/model as investigations.
+
+After a run completes, click **Ask SIIA** or scroll to the **SIIA** conversation panel. A shared three-second timer swaps the final IA/AI letters in the heading, jump button and message authors. The wordmark alternates SIIA and SIAI with a brief rotation; reduced-motion preferences suppress the rotation while the text continues alternating. Ask questions such as “Is this activity unusual?”, “Which records support this finding?” or “What evidence is missing?”. The chat uses the selected run's evidence snapshot, retrieves relevant events for each question, and includes up to six prior completed turns. Replies include validated source/calculation links, limitations, and suggested follow-ups. PostgreSQL stores the conversation, so it survives reloads and service restarts. Switching runs switches conversations.
+
+For a larger test, use the three evidence files in [backend/fixtures/large](backend/fixtures/large/README.md): **10,000 database records across 100 analysts**, 102 export events and 205 authentication events. The guide includes an alert, known cases and sample questions. Keep `expected_totals.json` and the guide out of uploads: they contain test answers. Regenerate from Git Bash with `python scripts/generate_large_fixtures.py`. The dataset contains no historical baseline, and AI retrieval remains bounded rather than reviewing every row.
+
+The review screen highlights the analysis in a rectangular **What we found** panel directly below the progress steps, with citations and an expandable original alert. **Investigation history** labels combine the alert, snapshot source filenames, creation time and version, keeping older snapshots distinguishable after new uploads. Repeated demo instructions and promotional captions have been removed; demo provider labels and evidence coverage remain visible or available in details.
 
 Replies run in the durable worker with bounded retries, timeouts and citation validation. No real-provider failure falls back to a fake answer. Chat does not change evidence, approve activity or rewrite findings; save formal analyst answers through the existing question cards and rerun to incorporate new evidence/context. The fake provider can demonstrate the interface, but only the configured OpenAI provider generates real conversational answers. API keys are backend-only.
 

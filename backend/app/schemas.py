@@ -35,6 +35,27 @@ class RunInput(Strict):
     answer_ids: list[str] | None = Field(default=None, max_length=100)
 
 
+class RefineInput(Strict):
+    description: str = Field(min_length=1, max_length=5000)
+
+    @field_validator('description', mode='before')
+    @classmethod
+    def clean(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+
+class RefineOutput(Strict):
+    refined_alert: str = Field(min_length=1, max_length=5000)
+    suggested_evidence: list[str] = Field(min_length=1, max_length=5)
+
+    @field_validator('suggested_evidence')
+    @classmethod
+    def evidence_lengths(cls, values):
+        if any(not value.strip() or len(value) > 200 for value in values):
+            raise ValueError('Each evidence suggestion must have 1–200 characters')
+        return values
+
+
 class AnswerInput(Strict):
     option: str = Field(min_length=1, max_length=100)
     explanation: str | None = Field(default=None, max_length=5000)

@@ -1,5 +1,15 @@
 # Approved two-screen integration
 
+## Assistant-only control
+
+Git Bash `scripts/stop-assistant.sh` / `scripts/start-assistant.sh` run `python -m app.assistant_control stop|start` inside the API container. `scripts/assistant.sh status` reports state. A `.assistant-paused` marker in the API/worker shared storage volume persists across restarts; it is not evidence and storage reconciliation does not remove it. No containers restart and provider settings do not change.
+
+`GET /assistant/status` returns `{"enabled":true|false}`. Chat-history responses additionally include `assistant_enabled`; `can_chat` is false when paused. New chat submissions and alert refinements return 409 `assistant_paused`. Idempotent chat replays can still retrieve an already accepted turn. The worker checks the marker before dispatching queued chat and before repair calls; paused turns become FAILED with `assistant_paused` without a provider call. Calls already in progress may finish and publish their result. Investigation processing is unaffected. The browser polls status and preserves readable history while disabling assistant inputs. Control is terminal-only; no HTTP write endpoint changes this global local-POC switch.
+
+## Alert drafting helper
+
+`POST /alerts/refine` accepts `{"description":"Someone downloaded customer data."}` (trimmed, 1–5,000 characters). Returns `refined_alert`, `suggested_evidence` (up to five evidence types), `provider` and `model`. It is a synchronous, bounded preview request with at most one model call, a maximum 20-second provider timeout, no automatic retry, no file access and no database writes. Missing provider configuration returns 503; provider failures/refusals or invalid structured outputs return a safe 502. The original draft must remain unchanged until the user chooses **Use suggestion**; **Keep my text** dismisses the preview. Editing the original invalidates pending suggestions. Display the explicit demo-provider label; never fall back to demo after OpenAI fails. The OpenAI path uses [structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs) with `store=False`, keeps the configured model, treats the input as untrusted and requests no invented source facts. Suggested evidence types are collection suggestions, not claims that those files exist.
+
 ## Conversation extension
 
 The later conversation request adds `GET` and `POST /incidents/{incident_id}/investigations/{run_id}/chat`. Conversation is available for completed runs. The run and incident must match. Chats never modify completed findings, evidence or formal analyst answers.

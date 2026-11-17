@@ -1,5 +1,19 @@
 # Verification record
 
+## Restored real investigation analysis — 17 November 2026
+
+Diagnosed the generic **What we found** text as a runtime provider mismatch: API and worker were explicitly running `fake`/`true`, although root `.env` specified `openai`/`false`. The latest saved demo runs contained the exact deterministic template; older OpenAI runs contained detailed analysis. Restored API and worker to OpenAI with fake mode disabled, keeping evidence, completed runs, ports, model and assistant pause state. No investigation prompt or result rendering change was necessary.
+
+Added a regression test exercising the actual OpenAI investigation adapter with a mocked SDK while the assistant is paused. It verifies detailed structured summary preservation, resolved citations, no fake-provider generation, and refinement/chat remaining blocked. Complete suite: **45 passed**, one existing deprecation warning, using the dedicated `poc_test` database.
+
+One live OpenAI verification used the bundled three-row `routine.csv` in a separately named verification incident. It completed with a detailed account/system/action/time-window summary, the correct total of 250 explicitly recorded records, four summary citations, and appropriate missing-baseline limitations. No existing run was overwritten. API/worker report `openai` with fake disabled; readiness and frontend HTTP checks passed. This establishes one successful real-model investigation, not general model-quality assurance.
+
+## Assistant-only pause and resume — 17 November 2026
+
+Added terminal-only Git Bash controls for chat and alert refinement using a shared persistent storage marker. Investigations, readiness and stored conversation history remain available while paused. New assistant calls return `409 assistant_paused`; queued chat checks the marker before provider calls and repair attempts. Requests already dispatched may finish. No schema migration, provider switch or dependency change is involved.
+
+The complete container suite passed **44 tests** in the dedicated `poc_test` database (one existing Starlette/AnyIO deprecation warning). New tests cover safe idempotent replay, blocked chat/refinement, successful investigations while paused, resume, cancellation without provider calls, pause during an in-flight reply/repair, idempotent CLI actions, and storage cleanup preserving the marker. OpenAPI was regenerated. These are deterministic-provider/mocked checks; no paid OpenAI request was made.
+
 ## Conversation extension verification
 
 The user subsequently requested conversational AI. Added persistent `chat_turns`, revision `0002`, run-scoped chat endpoints, question-aware SQL/FTS retrieval, a bounded OpenAI Responses structured-output conversation adapter, and durable fenced worker processing. Completed investigation results remain unchanged by chat. No API key was available for a paid real-provider smoke; real model output quality remains unverified.

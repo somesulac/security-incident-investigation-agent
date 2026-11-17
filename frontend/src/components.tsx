@@ -116,7 +116,7 @@ export function SourcePanel({ incidentId, citation, files, run, onSelect }: {
   const file = files.find(f => f.id === citation?.evidence_id);
   const answer = (run.result?.analyst_context || []).find(a => a.ref === `answer:${citation?.answer_id}`);
   return <section className="source-panel panel" aria-label="Source evidence">
-    <div className="section-heading"><h2>Source evidence</h2><span className="eyebrow">TRACEABLE BY DESIGN</span></div>
+    <div className="section-heading"><h2>Source evidence</h2></div>
     {!citation && <div className="source-empty"><FileText size={34} /><strong>Follow the evidence</strong><p>Select a finding’s source to inspect the original event or calculation.</p></div>}
     {citation?.kind === 'aggregate' && <div className="aggregate">
       <div className="source-name"><span className="small-icon"><FileText size={18} /></span><strong>Activity calculation</strong></div>

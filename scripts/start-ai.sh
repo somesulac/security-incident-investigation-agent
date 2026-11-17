@@ -14,7 +14,7 @@ export API_PORT="${API_PORT:-18001}"
 export PROVIDER=openai
 export ENABLE_FAKE_PROVIDER=false
 
-echo 'Starting OpenAI-powered investigations and conversation. Replies use your configured model.'
+echo 'Starting the OpenAI-powered application. Replies use your configured model.'
 if ! timeout 30s docker info >/dev/null 2>&1; then
   echo 'Start Docker Desktop and wait for Engine running, then retry.' >&2
   exit 1
@@ -25,6 +25,8 @@ for ((attempt=1; attempt<=90; attempt++)); do
   if curl --fail --silent --max-time 3 "http://127.0.0.1:${API_PORT}/health/ready" >/dev/null &&
      curl --fail --silent --max-time 3 "http://127.0.0.1:${FRONTEND_PORT}/" >/dev/null; then
     printf '\nApplication: http://127.0.0.1:%s\nOpenAI provider enabled. Model access is checked on the first actual request.\n' "$FRONTEND_PORT"
+    docker compose -p "$COMPOSE_PROJECT_NAME" exec -T api python -m app.assistant_control status
+    echo 'Assistant-only controls: bash scripts/stop-assistant.sh / bash scripts/start-assistant.sh'
     exit 0
   fi
   sleep 2

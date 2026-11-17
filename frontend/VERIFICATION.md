@@ -1,5 +1,45 @@
 # Frontend verification
 
+## Real investigation summary restored — 17 November 2026
+
+The generic summary regression came from API/worker running the explicitly fake provider instead of the OpenAI configuration in `.env`. Restored the running services to OpenAI with fake disabled and retained data and assistant state. Existing saved demo runs are immutable; a rerun generates a new AI analysis.
+
+A real OpenAI investigation of bundled `routine.csv` completed successfully. A focused browser check opened that run and verified the **What we found** region includes analyst_07 and the correct 250-record total, all three progress icons are complete, no demo banner appears, and no page errors occur. Main frontend returned HTTP 200 and API readiness passed. Backend suite including the new mocked-OpenAI/assistant-pause regression: **45 passed**. No frontend rendering change was required for this repair.
+
+## Assistant-only commands — 17 November 2026
+
+Added live pause indicators and disabled controls for **Refine with SIIA** and **SIIA** chat. Existing messages remain readable. The **What we found** analysis below the green progress icons is independent of this switch. Git Bash stop/start/status scripts control the shared backend marker without stopping containers or changing providers.
+
+The Docker TypeScript/Vite build passed. **44 backend tests** and **four browser workflows** passed against isolated test storage/database and the dedicated fake-provider Docker stack. The new optional browser workflow executes actual Git Bash controls, verifies refinement is disabled, completes an investigation while paused, then resumes and receives a test-provider chat reply. The other workflows verify existing investigation, source, history, mobile and error handling. No paid OpenAI call or live-model quality claim is involved. Shell syntax checks passed.
+
+The focused browser workflow passed again after adding explicit assertions for all three green progress icons and the **What we found** analysis while paused. The exact stop/start wrapper scripts also passed on the isolated stack. Promoted the tested API, worker and frontend images to the main local application, retaining its running configuration (verified identical Compose configuration hashes), ports and volumes. Main frontend returned HTTP 200; readiness reported healthy database/storage/provider configuration; API and worker both reported the assistant enabled. The temporary test stack was stopped with volumes preserved. Existing provider mode was retained; no real model request was made.
+
+## Alert drafting helper
+
+Added **Refine with SIIA** beside the initial alert draft, a bounded provider-backed rewrite preview, evidence collection suggestions, and explicit **Use suggestion** / **Keep my text** actions. The original draft is never changed automatically; editing it invalidates pending replies. Empty drafts disable refinement. Demo output is labelled; failures preserve the draft without substituting a fake OpenAI answer. The endpoint reads no evidence and creates no incident/job. No migration or dependency change was needed.
+
+Docker TypeScript/Vite build passed. All 40 backend tests passed against the dedicated `poc_test` database, including validation, no database writes, safe failure/configuration errors and a mocked OpenAI structured-output contract. All three browser workflows passed against the separate fake-provider stack, including mobile preview/dismiss/apply and original draft preservation. Inspected the mobile preview screenshot. No paid OpenAI request was made; live model quality is not evaluated by these checks. API usage follows the [official structured-output guide](https://developers.openai.com/api/docs/guides/structured-outputs).
+
+## Live SIIA/SIAI switching and large dataset
+
+Replaced the CSS-only suffix loop with a shared three-second React timer that changes the actual IA/AI text in the heading, jump action and every assistant author label. This addresses the previous design's static message labels and motion preference disabling the loop. Reduced-motion users now get text alternation without the decorative rotation. Accessible names remain stable. Existing stored messages are preserved.
+
+Docker TypeScript/Vite build passed. All three browser workflows passed in 1.4 minutes. The updated check waits for real IA-to-AI changes, then repeats under reduced motion; it does not manually seek CSS animation frames. The tested frontend image was promoted to the running localhost application without changing its backend or AI provider.
+
+Added a reproducible 10,000-row CSV covering 100 analysts, plus 102 JSON export events and 205 JSONL authentication events in `backend/fixtures/large`. The guide and independent expected totals are tester-only files, not evidence uploads. `scripts.scale_smoke` validated checksums, unique event IDs and actual application parsing, then uploaded the evidence to the isolated fake-provider Docker stack. All 10,307 events parsed without rejection or warnings; the completed run matched the expected 614,838 explicit records and 6,704,640 export bytes. Targeted export evidence for analyst_042 and analyst_087 was retrieved. The run completed in 42.7 seconds on this local test, with 23 retrieved events under the context budget. This is one local demo-provider check, not a production benchmark or real-OpenAI quality evaluation. No existing user data or database volumes were deleted.
+
+## Required fields and SIIA wordmark
+
+Marked the first-page alert and evidence upload with red asterisks. The alert uses native required validation; the staged file input exposes `aria-required` while retaining application validation because its native value is cleared after files are staged. Replaced Ava's UI labels with SIIA. A reusable CSS wordmark keeps SI fixed and flips the suffix IA/AI on a ten-second cycle, displaying SIIA then SIAI. Accessible names stay SIIA, and reduced-motion preferences disable the flip. Message author labels remain static for readability.
+
+The Docker TypeScript/Vite production build passed. All three Playwright workflows passed in 59.1 seconds against the separate fake-provider Docker stack. The main workflow checks required semantics and asterisks, both held animation transforms, a stable accessible name with reduced motion, and existing evidence/conversation/history behavior. Inspected the SIIA and SIAI screenshots and the intake screen. No backend changes or paid model requests were needed.
+
+## UI clarity and Ava
+
+Removed repeated synthetic-data instructions, marketing captions and the source-panel slogan. Renamed the conversation UI and assistant message labels to **Ava**, with an **Ask Ava** jump action. Moved the analysis into a blue-tinted rectangular **What we found** box immediately below progress, retaining citations and placing the original alert in expandable details. Investigation history now identifies snapshot filenames, version, alert and UTC creation time; its names remain stable after additional uploads. Reply provenance and conversation scope are available in expandable details, while demo-provider labels remain explicit.
+
+Strict TypeScript and Vite production builds passed in Docker. All three existing Playwright workflows passed against a separate `investigation-ui-polish` Docker project using the explicitly enabled fake provider. Checks cover the highlighted box after three completed progress steps, Ava, cited sources, conversations and reload, snapshot-specific history labels across reruns, mobile layout, upload validation and network errors. Desktop and mobile screenshots were inspected. No paid AI requests were made and no existing investigation data was used or removed. Backend code and contracts did not change.
+
 ## CI runner compatibility
 
 Pinned `.github/workflows/development.yml` to `ubuntu-24.04` after a reported browser installation failure on Ubuntu 26.04. The pinned Playwright 1.56.1 recognizes Ubuntu 24.04 as supported, while its platform detection marks 26.04 unsupported. The browser installation command and dependency lockfile are unchanged. Checked the workflow diff and whitespace locally; the corrected GitHub Actions run has not been executed from this workspace.
