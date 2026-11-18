@@ -10,6 +10,7 @@ if not url or 'poc_test' not in url.rsplit('/', 1)[-1]:
 os.environ['DATABASE_URL'] = url
 os.environ['PROVIDER'] = 'fake'
 os.environ['ENABLE_FAKE_PROVIDER'] = 'true'
+os.environ['APP_INSTANCE'] = 'unit-tests'
 
 
 @pytest.fixture

@@ -1,10 +1,10 @@
 """Parameterized retrieval over the frozen snapshot; no model-generated SQL."""
 import json
 import re
-from collections import Counter
 from sqlalchemy import select, and_, or_, func
 from .config import settings
 from .models import Event, Chunk, Answer, Incident, Evidence
+from .grounding import account_focus, facts, representative_events
 
 
 def scope(run):
@@ -45,18 +45,24 @@ class SQLRetriever:
         base = select(Event).where(*filters).order_by(Event.ordinal, Event.id)
         # The upload/record limits bound the complete deterministic dataset.
         events = session.scalars(base).all()
-        tokens = re.findall(r'[\w@.:-]{3,}', query_text if query_text is not None else incident.description)[:20]
-        selected = []
+        query = query_text if query_text is not None else incident.description
+        tokens = list(dict.fromkeys(re.findall(r'[\w@.:-]{3,}', query)))[:100]
+        focus = account_focus(events, query)
+        focused_events = [e for e in events if e.account in focus['accounts']]
+        focus['account_summaries'] = {name: facts([e for e in focused_events if e.account == name]) for name in focus['accounts']}
+        selected = representative_events(focused_events or events)
         if tokens:
             q = select(Event).join(Chunk, Chunk.event_id == Event.id).where(*filters)
+            if focus['accounts']:
+                q = q.where(Event.account.in_(focus['accounts']))
             if session.bind.dialect.name == 'postgresql':
                 q = q.where(func.to_tsvector('simple', Chunk.content).op('@@')(
-                    func.plainto_tsquery('simple', ' '.join(tokens))))
+                    func.websearch_to_tsquery('simple', ' OR '.join(tokens[:20]))))
             else:  # Unit tests only. Production uses PostgreSQL FTS.
                 q = q.where(or_(*[Chunk.content.contains(t, autoescape=True) for t in tokens]))
             selected.extend(session.scalars(q.order_by(Event.ordinal, Event.id).limit(cfg.retrieval_limit)).all())
         # Parameterized entity matches and deterministic surrounding events.
-        entity_tokens = tokens[:8]
+        entity_tokens = tokens
         if entity_tokens:
             q = base.where(or_(Event.account.in_(entity_tokens), Event.action.in_(entity_tokens),
                                Event.resource.in_(entity_tokens)))
@@ -65,13 +71,16 @@ class SQLRetriever:
         for event in list(selected):
             pos = positions[event.id]
             selected.extend(e for e in events[max(0, pos-1):pos+2] if e.evidence_id == event.evidence_id)
-        selected.extend(events[:cfg.retrieval_limit])
+        selected.extend(focused_events or events)
+        candidates = list({event.id: event for event in selected}.values())[:cfg.retrieval_limit * 4]
+        chunks = {chunk.event_id: chunk for chunk in session.scalars(
+            select(Chunk).where(Chunk.event_id.in_([event.id for event in candidates]))).all()}
         refs, retrieved, used = {}, [], 0
-        for event in selected:
+        for event in candidates:
             ref = 'event:' + event.id
             if ref in refs:
                 continue
-            chunk = session.scalar(select(Chunk).where(Chunk.event_id == event.id))
+            chunk = chunks.get(event.id)
             item = event_dict(event) | {'ref': ref, 'content': chunk.content if chunk else ''}
             cost = len(json.dumps(item))
             if used + cost > cfg.context_chars or len(retrieved) >= cfg.retrieval_limit:
@@ -80,23 +89,11 @@ class SQLRetriever:
             retrieved.append(item)
             refs[ref] = {'kind': 'evidence', 'evidence_id': event.evidence_id, 'version': event.version,
                          'event_id': event.id, 'locator': event.locator}
-        stamps = sorted(e.timestamp.isoformat() for e in events if e.timestamp is not None)
-        aggregates = {
-            'event_count': len(events),
-            'record_count_total': sum(e.record_count or 0 for e in events),
-            'record_count_present': sum(e.record_count is not None for e in events),
-            'bytes_total': sum(e.bytes or 0 for e in events),
-            'bytes_present': sum(e.bytes is not None for e in events),
-            'actions': dict(Counter(e.action for e in events if e.action).most_common(20)),
-            'accounts': dict(Counter(e.account for e in events if e.account).most_common(20)),
-            'group_limit': 20,
-            'observed_export': any((e.action or '').lower() in {'export', 'database_export', 'data_export'} for e in events),
-            'observed_access': any((e.action or '').lower() in {'select', 'read', 'access', 'query', 'export', 'database_export', 'data_export'} for e in events),
+        aggregates = facts(events) | {
             'export_approval_in_evidence': context_present(events, {'export', 'database_export', 'data_export'},
                                                          ('export_approved', 'approval', 'approved')),
             'access_expectation_in_evidence': context_present(events, {'select', 'read', 'access', 'query'},
                                                             ('access_expected', 'expected')),
-            'time_range': {'start': stamps[0] if stamps else None, 'end': stamps[-1] if stamps else None},
         }
         provenance = {'kind': 'aggregate', 'algorithm': 'python-full-snapshot-v1',
                       'filters': {'incident_id': run.incident_id, 'snapshot': run.evidence_snapshot,
@@ -104,6 +101,10 @@ class SQLRetriever:
                                   'start': str(start) if start else None, 'end': str(end) if end else None},
                       'values': aggregates, 'input_event_count': len(events)}
         refs['aggregate:activity'] = provenance
+        for name, values in focus['account_summaries'].items():
+            refs['aggregate:account:' + name] = {'kind': 'aggregate', 'algorithm': 'python-full-snapshot-v2',
+                'filters': provenance['filters'] | {'account': name}, 'values': values,
+                'input_event_count': values['event_count']}
         answers = []
         for answer in session.scalars(select(Answer).where(Answer.incident_id == run.incident_id,
                                                          Answer.id.in_(run.answer_ids))).all():
@@ -127,7 +128,7 @@ class SQLRetriever:
                                 for value, ids in sorted(groups.items()) if len(ids) > 1)
         manifest = {'concern': incident.description, 'evidence': retrieved, 'aggregates': aggregates,
                 'aggregate_provenance': provenance, 'analyst_context': answers, 'references': refs,
-                'entities': entities, 'correlations': correlations[:100],
+                'entities': entities, 'focus': focus, 'correlations': correlations[:100],
                 'timeline': [{'ref': i['ref'], **{k: i[k] for k in ('timestamp', 'timestamp_text', 'account', 'action')}}
                              for i in sorted(retrieved, key=lambda i: (i['timestamp'] is None, i['timestamp'] or '', i['id']))],
                 'coverage': {'total_events': len(events), 'retrieved_events': len(retrieved),

@@ -1,5 +1,9 @@
 # Approved two-screen integration
 
+## Workspace case directory
+
+`GET /incidents?offset=0&limit=12` supports Home and Review Investigation. Offset is nonnegative and limit is 1–100. It returns `{items, next_offset}` in descending incident creation-time/ID order. Items include incident metadata, a display title, latest run ID/status and provider. Draft cases have null run fields. The query selects the latest run's title without returning full results, manifests or source data. No write or migration is involved. This shares the existing localhost POC access model; it does not introduce authentication or user ownership.
+
 ## Assistant-only control
 
 Git Bash `scripts/stop-assistant.sh` / `scripts/start-assistant.sh` run `python -m app.assistant_control stop|start` inside the API container. `scripts/assistant.sh status` reports state. A `.assistant-paused` marker in the API/worker shared storage volume persists across restarts; it is not evidence and storage reconciliation does not remove it. No containers restart and provider settings do not change.
@@ -135,3 +139,9 @@ Content-Type: application/json
 Nonvalidation errors use `{"error":{"code":"run_active","message":"An investigation is already active"}}`. FastAPI input errors retain `{"detail":[...]}`. Statuses: 201 creation; 202 accepted/replayed run; 404 unknown or wrong-incident resource; 409 active run, file-count or idempotency conflict; 413 byte/body limit; 415 format; 422 invalid input, invalid option or no usable evidence; 503 configuration/database/storage unavailable. A model failure after acceptance appears as a terminal failed run, not an HTTP success with fabricated findings. Run errors include a machine-readable code and safe message. Provider errors are sanitized to avoid persisting sensitive provider response text.
 
 `GET /health/live` checks API liveness. `GET /health/ready` checks database/migration availability, writable evidence storage, and provider configuration without making a paid request. It does not verify model access or worker liveness. Poll run progress for worker activity.
+
+## Calculated summary and account focus (v2)
+
+New runs use `prompt_version: investigation-v2-grounded`. `result.summary_origin` is `calculated-evidence-v2`: the primary summary is composed from full-snapshot calculations, independently of model prose. `result.focus` includes `accounts` and `unmatched_accounts`. Account-specific counts/time ranges and summary citations use `aggregate:account:<account>` with `filters.account` and `algorithm: python-full-snapshot-v2`; global totals use `aggregate:activity`. `values.action_totals` separates per-action events, records and bytes; approval counts preserve unknown/conflicting fields. The observed time range is scoped to matching accounts when present. Completed earlier runs remain unchanged.
+
+Findings and conversation replies undergo citation checks plus conservative rejection of unsupported numbers, certain aggregate contradictions and unsupported security conclusions. One repair attempt is allowed. Investigation reports omit still-unverified findings and expose the omission through `evidence_gaps`, `warnings` and `result.grounding.filtered_findings`, retaining calculated facts and supported findings. If every model finding is omitted, an explicitly calculated observation is supplied. Invalid citations/schema still fail the run; chat grounding failures use `unsupported_model_claim`. The report title is derived from evidence account/system names, and unused model summary prose is never published. This is not a complete semantic proof. Model context is still bounded. Alert refinement explicitly corrects ordinary prose spelling/grammar and preserves exact identifiers. Main project `investigation-ui-check` rejects the fake provider; `start-demo.sh` uses a separate project and ports.

@@ -1,5 +1,27 @@
 # Frontend verification
 
+## Sidebar contact and support — 17 November 2026
+
+Added a Contact & Support card below Review Investigation and a native modal with contact details, getting-started guidance and troubleshooting for demo analysis, assistant pause and reporting an issue. The user explicitly requested dummy values: `soc-support@example.com`, `+1 202 555 0142` and `support.example.com`. These are labelled demo examples and are non-actionable text. Approved contacts can be configured through public/support.json with demo=false to enable email, phone and HTTP(S) portal links. No contact message is sent by the app.
+
+Production TypeScript/Vite build passed. A focused read-only check on the deployed frontend passed for card placement and example values, modal opening/closing, FAQ expansion, Escape and focus restoration, collapsed icon-rail access, mobile overlay-to-modal transition, no dialog horizontal overflow, and subsequent Add Evidence navigation without page errors. Inspected desktop sidebar and mobile modal screenshots. Sidebar can scroll on short screens. Only the frontend was rebuilt/restarted; no backend, provider or stored investigation changes or AI requests were made.
+
+## KPMG SOC sidebar labels — 17 November 2026
+
+Replaced the sidebar brand with **KPMG SOC** and **Security Operations Center**, removed the WORKSPACE heading above Home and removed the Source evidence badge from the Home graphic. Kept consistent navigation spacing in expanded/collapsed/mobile layouts and preserved the existing KPMG OpenAI COE footer. The production TypeScript/Vite build passed. A focused read-only check on the deployed frontend verified the exact labels, removed elements, three navigation links, desktop collapse/expand, mobile open/close and no horizontal overflow. Inspected the mobile sidebar screenshot. Only the frontend container was updated; no model calls or backend/configuration changes were made.
+
+## Home, collapsible sidebar and cybersecurity theme — 17 November 2026
+
+Added Home (`/`), Add Evidence and a paginated Review Investigation directory (`/investigations`) using persisted incident metadata from the API. Desktop navigation collapses to an icon rail and remembers the preference. Mobile navigation uses an overlay, close control, keyboard focus handling and Escape. Background content is inert while the mobile menu is open. Existing investigation URLs, source inspection, history, summaries and conversations retain their existing workflows.
+
+Replaced the header and browser title with **Security Incident Investigation Agent**, removed the POC badge and updated the shield/check favicon. Applied a navy/cyan dark palette to intake, findings, highlighted analysis, evidence previews, questions, chat and error states. Removed sparkle/star icons from Investigate and assistant areas. Required-field asterisks and truthful demo-provider labels remain.
+
+The production TypeScript/Vite build passed. The backend suite passed **47 tests** in the isolated `poc_test` database, including directory pagination, latest-run status/title, draft cases, validation and preservation of completed results. The navigation browser workflow verifies Home, all sidebar destinations, persisted desktop collapse, saved-case navigation, mobile overlay/Escape/focus and no mobile horizontal overflow. The first run caught focus restoration before the inert background became interactive; deferred focus restoration fixes it. Removed an independent desktop sidebar/content transition to avoid temporary content overlap. Inspected the corrected Home screenshot and dark review/mobile screenshots. All model requests used the explicitly fake test stack; the main application's OpenAI mode was not used for browser testing.
+
+The complete final browser suite passed **five workflows in 1.8 minutes** against the production nginx/API/worker/PostgreSQL test stack. This includes assistant-only pause/resume with analysis still available, multi-turn conversation and citations, clarification and reruns, desktop/mobile source inspection, and actionable network/not-found errors, alongside the new workspace navigation check.
+
+Promoted the tested frontend and API images to the main application after confirming no active jobs. A read-only deployed browser check passed for Home, the saved-case directory and the previous real-OpenAI run, including its 250-record summary, three completed progress icons and absence of sparkle icons/page errors. API readiness and frontend HTTP 200 passed. Provider remained OpenAI with fake disabled, model gpt-4.1-mini and assistant enabled. Worker, database, saved results and volumes were retained. The isolated test stack was stopped with its volumes preserved. No new paid model request was made for this UI update.
+
 ## Real investigation summary restored — 17 November 2026
 
 The generic summary regression came from API/worker running the explicitly fake provider instead of the OpenAI configuration in `.env`. Restored the running services to OpenAI with fake disabled and retained data and assistant state. Existing saved demo runs are immutable; a rerun generates a new AI analysis.
@@ -104,3 +126,18 @@ The installed Node runtime and pnpm entry point were invoked by absolute path on
 - Source previews are bounded and escaped text; original JSON is expandable. All model text, filenames, and analyst text use React text rendering.
 
 See README.md for startup and browser-test prerequisites. Backend behavior and its separate test suite are recorded in `../backend/VERIFICATION.md`.
+
+## 2026-11-17 grounding and SIIA refinement update
+
+- Docker production build passed, including TypeScript validation. Five installed-Edge Playwright workflows passed against the isolated `investigation-ui-polish` stack in 2.6 minutes: desktop/mobile navigation, actual Git Bash assistant controls, investigation/citations/questions/reruns/history, mobile intake and error handling. No paid requests were used for those tests.
+- Real OpenAI refinement was verified separately through the main UI using synthetic text. `pleassssse chek analyst_100 in custmer_audit.csv on 2026-11-11 for unusal activity` produced `Please investigate analyst_100 in custmer_audit.csv for unusual activity on 2026-11-11.` Exact account, filename and date were preserved. Screenshot: ignored local `.ui-refinement-corrected.png`.
+- The main summary now uses complete snapshot/account calculations, and retrieval prioritizes the named account plus representative file/action records. Old runs remain immutable. Checks cover contradictory export/failure/approval claims, numeric provenance, account scope and unsupported security conclusions; they are not a general proof of semantic correctness. A real synthetic investigation initially hit the grounding guard, published no findings, and exposed a need for clearer operator-identity instructions/repair feedback. The guard was retained.
+- Main startup remains OpenAI; the test startup script uses a separate project/ports and refuses to replace `investigation-ui-check`. Runtime validation also rejects a fake provider in that main project. Support copy omits demonstration captions while placeholder contacts remain non-actionable.
+
+The report publication path was subsequently strengthened: unused model-summary prose is replaced with calculated facts, titles use evidence account/system names, and one repair is attempted for unsupported findings. Remaining unverified findings are omitted with a visible evidence gap and processing warning; supported findings remain. If all interpretations are rejected, the report contains an explicitly calculated observation. No fake provider is used for this behavior. Invalid source references still fail the run. Completed prior results, including validation failures, remain in history.
+
+Final regression after the report-filtering and operator-identity changes: **61 backend tests passed** in 46.19 seconds (one Starlette/AnyIO deprecation warning). Schema/citation failures still block publication; semantic finding omissions retain an explicit warning. The earlier five browser workflows and live spelling correction remain verified.
+
+Final real-provider large-fixture run `196a4f3c-c4c0-4ca9-8da4-3d2521cc6882` completed using OpenAI. The 10,307-event snapshot produced the exact expected analyst_100 totals: 103 events, 100 SELECT actions/5,863 recorded read records, one EXPORT/142 recorded export records. Summary origin is `calculated-evidence-v2`; no findings needed filtering in that final sample. This validates that sample, not arbitrary future model quality. A browser rerun-observation attempt timed out before observing a POST; the rerun was submitted through the API instead.
+
+The final live Edge review check passed: exact read/export totals, all three green progress icons, account calculation citation opening Source evidence, and an enabled rerun button. Screenshot: ignored local `.ui-grounded-review.png`. The browser timeout was traced to nginx retaining the API container address after backend replacement; restarting the frontend restored the proxy. Both Git Bash startup scripts now refresh the frontend after Compose startup, and their Bash syntax checks passed. Main application remains running with OpenAI enabled; the isolated verification stack is stopped with its volumes preserved.

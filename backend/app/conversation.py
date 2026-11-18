@@ -4,9 +4,10 @@ from sqlalchemy import select
 from .config import settings
 from .db import Session, now
 from .models import ChatTurn, Run
-from .provider import provider, validate_chat_output
+from .provider import provider, validate_chat_output, grounding_repair_message
 from .retrieval import SQLRetriever
 from .assistant_control import assistant_enabled
+from .grounding import GroundingError, verified_summary
 
 
 def cancel_paused_turn(job, turn):
@@ -23,7 +24,8 @@ def build_context(session, turn, run):
     context = {
         'run_id': run.id, 'run_sequence': run.sequence, 'question': turn.user_message,
         'manifest': manifest,
-        'investigation_summary': (run.result or {}).get('summary', '')[:4000],
+        'investigation_summary': verified_summary(manifest)[0][:4000],
+        'findings_label': 'Previous model interpretations, not source evidence. Recheck against current calculated facts.',
         'findings': [{'title': f['title'], 'claim': f['claim'][:1000], 'classification': f['classification']}
                      for f in (run.result or {}).get('findings', [])][:20],
         'history': [{'user': t.user_message, 'assistant': t.reply['answer'][:3000],
@@ -77,10 +79,10 @@ def process_chat(job_id, token, target):
         try:
             output = validate_chat_output(adapter.converse(context, repair), context['manifest'])
             break
-        except ValueError:
+        except ValueError as exc:
             if attempt:
                 raise
-            repair = 'Use the exact ChatOutput schema and only current manifest reference keys.'
+            repair = grounding_repair_message(exc) if isinstance(exc, GroundingError) else 'Use the exact ChatOutput schema and supplied citation reference keys.'
     with Session.begin() as session:
         job = fence(session, job_id, token)
         turn = session.get(ChatTurn, target)

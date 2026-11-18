@@ -1,4 +1,4 @@
-import type { Incident, Evidence, Run, Preview, ChatHistory, ChatTurn, AlertSuggestion } from './types';
+import type { Incident, IncidentSummary, Evidence, Run, Preview, ChatHistory, ChatTurn, AlertSuggestion } from './types';
 
 export const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
 export class ApiError extends Error {
@@ -22,6 +22,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 const json = (body: unknown): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 const root = (id: string) => `/incidents/${encodeURIComponent(id)}`;
 export const api = {
+  incidents: (offset = 0, limit = 12) => request<{items: IncidentSummary[]; next_offset: number | null}>(`/incidents?offset=${offset}&limit=${limit}`),
   assistantStatus: () => request<{enabled: boolean}>('/assistant/status'),
   refine: (description: string) => request<AlertSuggestion>('/alerts/refine', json({ description })),
   chatHistory: (id: string, run: string) => request<ChatHistory>(root(id) + '/investigations/' + encodeURIComponent(run) + '/chat'),

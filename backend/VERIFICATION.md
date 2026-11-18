@@ -1,5 +1,11 @@
 # Verification record
 
+## Saved-investigation directory — 17 November 2026
+
+Added read-only paginated `GET /incidents` for Home and Review Investigation. It returns incident metadata and latest-run title/status/provider without loading full run results, source records or manifests. A grouped latest-sequence query and outer join keep draft cases visible and avoid per-incident requests. No migration or model/provider change was required. OpenAPI and integration documentation were updated.
+
+The complete container suite passed **47 tests**, with one existing deprecation warning, in the dedicated `poc_test` database. Added checks for empty results, paging, stable chronological order, limits, draft fields, latest queued/completed runs, safe response fields and unchanged completed results. Existing application data and volumes were preserved.
+
 ## Restored real investigation analysis — 17 November 2026
 
 Diagnosed the generic **What we found** text as a runtime provider mismatch: API and worker were explicitly running `fake`/`true`, although root `.env` specified `openai`/`false`. The latest saved demo runs contained the exact deterministic template; older OpenAI runs contained detailed analysis. Restored API and worker to OpenAI with fake mode disabled, keeping evidence, completed runs, ports, model and assistant pause state. No investigation prompt or result rendering change was necessary.
@@ -74,3 +80,20 @@ Result: `PASS: both completed runs and evidence persist after restart`. No datab
 - **Deployment:** localhost synthetic-data POC only. No authenticated identity or cross-user access control, no SIEM/containment/chat. Readiness checks configuration/storage/database, not a paid model request or worker liveness.
 
 The foundation briefs were found in `C:\Users\somesulac\Downloads\docs` during the final ancestor-instruction audit. They were read and checked for compatibility. The additive description-only incident input and latest-run/display-title response fields are documented in INTEGRATION.md.
+
+## 2026-11-17 grounding and SIIA refinement update
+
+- Docker production build passed, including TypeScript validation. Five installed-Edge Playwright workflows passed against the isolated `investigation-ui-polish` stack in 2.6 minutes: desktop/mobile navigation, actual Git Bash assistant controls, investigation/citations/questions/reruns/history, mobile intake and error handling. No paid requests were used for those tests.
+- Real OpenAI refinement was verified separately through the main UI using synthetic text. `pleassssse chek analyst_100 in custmer_audit.csv on 2026-11-11 for unusal activity` produced `Please investigate analyst_100 in custmer_audit.csv for unusual activity on 2026-11-11.` Exact account, filename and date were preserved. Screenshot: ignored local `.ui-refinement-corrected.png`.
+- The main summary now uses complete snapshot/account calculations, and retrieval prioritizes the named account plus representative file/action records. Old runs remain immutable. Checks cover contradictory export/failure/approval claims, numeric provenance, account scope and unsupported security conclusions; they are not a general proof of semantic correctness. A real synthetic investigation initially hit the grounding guard, published no findings, and exposed a need for clearer operator-identity instructions/repair feedback. The guard was retained.
+- Main startup remains OpenAI; the test startup script uses a separate project/ports and refuses to replace `investigation-ui-check`. Runtime validation also rejects a fake provider in that main project. Support copy omits demonstration captions while placeholder contacts remain non-actionable.
+
+Final backend regression: **59 passed**, one Starlette/AnyIO deprecation warning, in 51.67 seconds, using only the isolated `poc_test` database. Targeted spelling-prompt contract tests also passed. The live refinement check is a real-model sample, not a guarantee for arbitrary input.
+
+The report publication path was subsequently strengthened: unused model-summary prose is replaced with calculated facts, titles use evidence account/system names, and one repair is attempted for unsupported findings. Remaining unverified findings are omitted with a visible evidence gap and processing warning; supported findings remain. If all interpretations are rejected, the report contains an explicitly calculated observation. No fake provider is used for this behavior. Invalid source references still fail the run. Completed prior results, including validation failures, remain in history.
+
+Final regression after the report-filtering and operator-identity changes: **61 backend tests passed** in 46.19 seconds (one Starlette/AnyIO deprecation warning). Schema/citation failures still block publication; semantic finding omissions retain an explicit warning. The earlier five browser workflows and live spelling correction remain verified.
+
+Final real-provider large-fixture run `196a4f3c-c4c0-4ca9-8da4-3d2521cc6882` completed using OpenAI. The 10,307-event snapshot produced the exact expected analyst_100 totals: 103 events, 100 SELECT actions/5,863 recorded read records, one EXPORT/142 recorded export records. Summary origin is `calculated-evidence-v2`; no findings needed filtering in that final sample. This validates that sample, not arbitrary future model quality. A browser rerun-observation attempt timed out before observing a POST; the rerun was submitted through the API instead.
+
+The final live Edge review check passed: exact read/export totals, all three green progress icons, account calculation citation opening Source evidence, and an enabled rerun button. Screenshot: ignored local `.ui-grounded-review.png`. The browser timeout was traced to nginx retaining the API container address after backend replacement; restarting the frontend restored the proxy. Both Git Bash startup scripts now refresh the frontend after Compose startup, and their Bash syntax checks passed. Main application remains running with OpenAI enabled; the isolated verification stack is stopped with its volumes preserved.
