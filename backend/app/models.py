@@ -1,10 +1,56 @@
 from datetime import datetime
-from sqlalchemy import String, Text, Integer, BigInteger, DateTime, ForeignKey, JSON, Index, UniqueConstraint, CheckConstraint, text
+from sqlalchemy import String, Text, Integer, BigInteger, LargeBinary, DateTime, ForeignKey, JSON, Index, UniqueConstraint, CheckConstraint, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 from .db import Base, now, uid
 
 J = JSON().with_variant(JSONB, 'postgresql')
+
+
+class PaymentReview(Base):
+    __tablename__ = 'payment_reviews'
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    title: Mapped[str] = mapped_column(String(200))
+    idempotency_key: Mapped[str] = mapped_column(String(200), unique=True)
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    result: Mapped[dict] = mapped_column(J)
+    manifest: Mapped[list] = mapped_column(J)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class PaymentSource(Base):
+    __tablename__ = 'payment_sources'
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    review_id: Mapped[str] = mapped_column(ForeignKey('payment_reviews.id'), index=True)
+    role: Mapped[str] = mapped_column(String(40))
+    filename: Mapped[str] = mapped_column(String(255))
+    content: Mapped[bytes] = mapped_column(LargeBinary)
+    __table_args__ = (UniqueConstraint('review_id', 'role'),)
+
+
+class PaymentChatTurn(Base):
+    __tablename__ = 'payment_chat_turns'
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    review_id: Mapped[str] = mapped_column(ForeignKey('payment_reviews.id'), index=True)
+    sequence: Mapped[int] = mapped_column(Integer)
+    idempotency_key: Mapped[str] = mapped_column(String(200))
+    user_message: Mapped[str] = mapped_column(Text)
+    focus: Mapped[str | None] = mapped_column(String(20))
+    status: Mapped[str] = mapped_column(String(20), default='QUEUED')
+    provider: Mapped[str] = mapped_column(String(30))
+    model: Mapped[str] = mapped_column(String(100))
+    context: Mapped[dict | None] = mapped_column(J)
+    reply: Mapped[dict | None] = mapped_column(J)
+    error: Mapped[dict | None] = mapped_column(J)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    __table_args__ = (
+        UniqueConstraint('review_id', 'sequence'), UniqueConstraint('review_id', 'idempotency_key'),
+        CheckConstraint("status IN ('QUEUED','RUNNING','COMPLETED','FAILED')"),
+        Index('one_active_payment_chat', 'review_id', unique=True,
+              postgresql_where=text("status IN ('QUEUED','RUNNING')"),
+              sqlite_where=text("status IN ('QUEUED','RUNNING')")),
+    )
 
 
 class Incident(Base):

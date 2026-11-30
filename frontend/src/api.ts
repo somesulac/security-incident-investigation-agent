@@ -4,7 +4,7 @@ export const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\
 export class ApiError extends Error {
   constructor(public status: number, message: string, public code?: string) { super(message); }
 }
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   let response: Response;
   try {
     response = await fetch(API_BASE + path, { ...init, signal: init.signal || AbortSignal.timeout(30000) });

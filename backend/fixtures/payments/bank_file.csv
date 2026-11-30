@@ -1,0 +1,4 @@
+payment_id,client_ref,beneficiary,account,amount,currency,submitted_at,batch_id
+PAY-100,client-a,Example Tax Office A,TAX000001,1250.00,INR,2026-11-29T12:00:00Z,BATCH-DEMO
+PAY-101,client-b,Example Tax Office B,BAD000099,950.00,INR,2026-11-29T12:00:00Z,BATCH-DEMO
+PAY-102,client-c,Example Supplier,PAY000333,800.00,INR,2026-11-29T12:00:00Z,BATCH-DEMO

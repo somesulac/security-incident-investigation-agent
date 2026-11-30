@@ -1,0 +1,3 @@
+original_payment_id,client_ref,payer_account,amount,currency
+FUND-1,client-1,FUND0001,500.00,INR
+FUND-2,client-2,FUND0002,500.00,INR

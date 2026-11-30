@@ -23,6 +23,9 @@ app.add_middleware(CORSMiddleware, allow_origins=settings().cors_origins.split('
                    allow_methods=['GET', 'POST'], allow_headers=['Content-Type', 'Idempotency-Key'])
 app.add_middleware(UploadBodyLimit)
 
+from .payment_api import router as payment_router
+app.include_router(payment_router)
+
 
 class APIError(Exception):
     def __init__(self, status, code, message):

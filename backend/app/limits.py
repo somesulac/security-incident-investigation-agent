@@ -10,10 +10,11 @@ class UploadBodyLimit:
 
     async def __call__(self, scope, receive, send):
         path = scope.get('path', '')
-        if scope['type'] != 'http' or scope['method'] != 'POST' or not path.endswith('/evidence'):
+        payment_upload = path.rstrip('/') == '/payment-reviews'
+        if scope['type'] != 'http' or scope['method'] != 'POST' or not (path.endswith('/evidence') or payment_upload):
             return await self.app(scope, receive, send)
         # Permit bounded multipart metadata overhead, enforce exact file limit in API.
-        maximum = settings().max_file_bytes + 65536
+        maximum = (4_194_304 if payment_upload else settings().max_file_bytes) + 65536
         with tempfile.SpooledTemporaryFile(max_size=65536) as body:
             size = 0
             while True:

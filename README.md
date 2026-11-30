@@ -1,5 +1,18 @@
 # Security Incident Investigation POC
 
+## Two use cases
+
+Home offers two workflow dropdowns and separate entry pages:
+
+- **Customer DB investigation** (`/customer-db`): the existing evidence upload, AI investigation, citations, questions, conversation and saved history. Existing `/incidents/*` links continue to work.
+- **Payment instruction assurance** (`/payments`): separate intake and saved reviews for seven workflows: tax-payment validation, approval-to-bank-file integrity, cross-client beneficiary review, bank execution reconciliation, tax obligation balances, batch control totals and refund verification. Run one workflow or all seven. Download the example columns from intake or explicitly load the synthetic example.
+
+Payment checks calculate results in code; they do not call the AI provider or connect to a bank. They compare user-supplied records, including an authority register maintained by the user's team. A match is not independent account-ownership verification, proof that a register is authentic, or payment authorization. Results are immutable and stored separately from customer DB investigations. These are application-specific workflows; no product-exclusivity claim is made.
+
+The payment review now includes a **SIIA payment assistant**. It explains the active check using saved results and masked source fields, links supporting records and preserves review-scoped conversation history. It uses the configured AI provider and shared assistant pause/resume setting; it does not generate/change payment flags or approve transactions. Migration 0004 adds durable conversation storage. Real replies require valid provider credentials; the latest live verification returned an authentication error, while deterministic/mocked tests passed.
+
+See [payment workflow contracts and evidence formats](backend/PAYMENTS.md) and the [UI and synthetic-data testing guide](PAYMENT_TESTING.md). Startup applies migration `0003`, adding payment review/source tables without changing existing cases. The localhost POC still has no authentication; use synthetic data. Peer client references are omitted from collision results and history previews, but this is not multi-tenant access control.
+
 React frontend and Python/FastAPI backend for **Add evidence → Review investigation**, based on the supplied UI reference. PostgreSQL stores incidents, source versions, normalized events, retrieval chunks, durable jobs, run snapshots, findings/citations, questions and analyst answers. A separate worker parses uploads and runs bounded retrieval-augmented investigations.
 
 ## Run locally

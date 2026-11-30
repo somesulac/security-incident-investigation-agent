@@ -1,0 +1,3 @@
+authority_id,country,account,currency,payment_route,taxpayer_id,tax_period,assessment_ref,valid_from,valid_to,authorized_amount
+DEMO-TAX-A,IN,TAX000001,INR,bank-transfer,DEMO-PAYER-A,2026-11,ASSESS-A,2026-11-01,2026-11-30,1500.00
+DEMO-TAX-B,IN,TAX000009,INR,bank-transfer,DEMO-PAYER-B,2026-11,ASSESS-B,2026-11-01,2026-11-30,2000.00

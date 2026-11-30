@@ -22,7 +22,7 @@ def client(tmp_path, monkeypatch):
     cfg = settings()
     monkeypatch.setattr(cfg, 'storage_dir', str(tmp_path))
     with Session.begin() as session:
-        session.execute(text('TRUNCATE incidents, evidence, events, chunks, runs, jobs, findings, citations, questions, answers CASCADE'))
+        session.execute(text('TRUNCATE incidents, evidence, events, chunks, runs, jobs, findings, citations, questions, answers, payment_reviews CASCADE'))
     with TestClient(app) as client:
         yield client
 

@@ -1,0 +1,3 @@
+refund_id,original_payment_id,client_ref,account,amount,currency
+REF-100,FUND-1,client-1,FUND0001,100.00,INR
+REF-101,FUND-2,client-2,ATTACK999,100.00,INR
