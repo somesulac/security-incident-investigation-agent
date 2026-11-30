@@ -1,0 +1,4 @@
+payment_id,client_ref,beneficiary,account,amount,currency,status,approved_at,expires_at
+PAY-100,client-a,Example Tax Office A,TAX000001,1250.00,INR,approved,2026-11-28T10:00:00Z,2026-11-30T18:00:00Z
+PAY-101,client-b,Example Tax Office B,TAX000002,950.00,INR,approved,2026-11-28T10:00:00Z,2026-11-30T18:00:00Z
+PAY-102,client-c,Example Supplier,PAY000333,800.00,INR,approved,2026-11-28T10:00:00Z,2026-11-30T18:00:00Z

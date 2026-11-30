@@ -1,0 +1,4 @@
+payment_id,client_ref,purpose,beneficiary,account,amount,currency,authority_id,country,taxpayer_id,tax_period,assessment_ref,payment_route,scheduled_date
+PAY-100,client-a,tax,Example Tax Office A,TAX000001,1250.00,INR,DEMO-TAX-A,IN,DEMO-PAYER-A,2026-11,ASSESS-A,bank-transfer,2026-11-29
+PAY-101,client-b,tax,Example Tax Office B,TAX000002,950.00,INR,DEMO-TAX-B,IN,DEMO-PAYER-B,2026-11,ASSESS-B,bank-transfer,2026-11-29
+PAY-102,client-c,supplier,Example Supplier,PAY000333,800.00,INR,,IN,,,,bank-transfer,2026-11-29

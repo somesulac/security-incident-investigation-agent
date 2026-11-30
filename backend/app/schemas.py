@@ -94,3 +94,7 @@ class ChatOutput(Strict):
     citation_refs: list[str] = Field(min_length=1, max_length=20)
     limitations: list[str] = Field(max_length=10)
     suggested_followups: list[str] = Field(max_length=4)
+
+
+class PaymentChatInput(ChatInput):
+    focus: str | None = Field(default=None, max_length=20)

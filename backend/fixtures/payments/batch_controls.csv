@@ -1,0 +1,2 @@
+batch_id,currency,expected_count,expected_total
+BATCH-DEMO,INR,3,3000.00

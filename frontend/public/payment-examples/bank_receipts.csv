@@ -1,0 +1,4 @@
+payment_id,client_ref,beneficiary,account,amount,currency,status,receipt_id,executed_at
+PAY-100,client-a,Example Tax Office A,TAX000001,1250.00,INR,settled,RECEIPT-1,2026-11-29T12:05:00Z
+PAY-101,client-b,Example Tax Office B,BAD000099,950.00,INR,settled,RECEIPT-2,2026-11-29T12:05:00Z
+PAY-102,client-c,Example Supplier,PAY000333,700.00,INR,settled,RECEIPT-3,2026-11-29T12:05:00Z

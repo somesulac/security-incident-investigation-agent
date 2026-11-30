@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, CircleCheck, FileSearch, FolderOpen, Home, Menu, PanelLeftClose, PanelLeftOpen, ShieldCheck, UploadCloud, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { IncidentSummary } from './types';
@@ -38,10 +38,13 @@ export function Workspace({ children }: { children: ReactNode }) {
     return () => { document.removeEventListener('keydown', escape); document.body.style.overflow = previous; };
   }, [mobile, open]);
   const review = location.pathname === '/investigations' || (location.pathname.startsWith('/incidents/') && location.pathname !== '/incidents/new');
+  const payment = location.pathname.startsWith('/payments');
   const nav = [
     { label: 'Home', to: '/', icon: Home, active: location.pathname === '/' },
-    { label: 'Add Evidence', to: '/incidents/new', icon: UploadCloud, active: location.pathname === '/incidents/new' },
-    { label: 'Review Investigation', to: '/investigations', icon: FileSearch, active: review },
+    { label: 'Customer DB', to: '/customer-db', icon: ShieldCheck, active: location.pathname === '/customer-db' },
+    { label: 'Payment Security', to: '/payments', icon: CircleCheck, active: payment && location.pathname !== '/payments/new' },
+    { label: payment ? 'Add Payment Evidence' : 'Add Evidence', to: payment ? '/payments/new' : '/incidents/new', icon: UploadCloud, active: payment ? location.pathname === '/payments/new' : location.pathname === '/incidents/new' },
+    ...(!payment ? [{ label: 'Review Investigation', to: '/investigations', icon: FileSearch, active: review }] : []),
   ];
   const expanded = mobile ? open : !collapsed;
   function toggle() {
@@ -66,6 +69,15 @@ export function Workspace({ children }: { children: ReactNode }) {
 }
 
 export function HomePage() {
+  const navigate = useNavigate();
+  return <main className="home-page"><section className="usecase-intro"><span className="home-eyebrow">SECURITY OPERATIONS</span><h1>Choose your use case.</h1><p>Two focused workspaces. Start with the evidence behind your decision.</p></section>
+    <section className="usecase-grid" aria-label="Use cases">
+      <article className="usecase-card"><span className="usecase-number">01 / CUSTOMER DATA</span><ShieldCheck size={35} /><h2><Link to="/customer-db">Customer DB investigation <ArrowRight size={21} /></Link></h2><p>Investigate customer database access, reads and exports with cited findings and SIIA conversation.</p><label htmlFor="customer-workflow">Customer DB workflows</label><select id="customer-workflow" value="" onChange={e => { if (e.target.value) navigate(e.target.value); }}><option value="" disabled>Choose a customer DB workflow</option><option value="/customer-db">Open Customer DB</option><option value="/incidents/new">Add Evidence</option><option value="/investigations">Review Investigation</option></select><Link className="button primary" to="/customer-db">Open Customer DB <ArrowRight size={17} /></Link></article>
+      <article className="usecase-card payment-usecase"><span className="usecase-number">02 / PAYMENT SECURITY</span><CircleCheck size={35} /><h2><Link to="/payments">Payment instruction assurance <ArrowRight size={21} /></Link></h2><p>Review tax payments, bank instructions, execution receipts, shared beneficiaries, batch totals and refunds.</p><label htmlFor="payment-workflow">Payment security workflows</label><select id="payment-workflow" value="" onChange={e => { if (e.target.value) navigate(e.target.value); }}><option value="" disabled>Choose a payment workflow</option><option value="/payments">Open Payment Security</option><option value="/payments/new?workflow=tax">Tax payment validation</option><option value="/payments/new?workflow=integrity">Approval-to-bank-file integrity</option><option value="/payments/new?workflow=collision">Cross-client beneficiary review</option><option value="/payments/new?workflow=settlement">Bank execution reconciliation</option><option value="/payments/new?workflow=obligation">Tax obligation balance check</option><option value="/payments/new?workflow=batch">Payment batch control totals</option><option value="/payments/new?workflow=refund">Refund destination verification</option><option value="/payments/new">Run all seven checks</option></select><Link className="button primary" to="/payments">Open Payment Security <ArrowRight size={17} /></Link></article>
+    </section></main>;
+}
+
+export function CustomerDbPage() {
   return <main className="home-page"><section className="home-hero"><div><span className="home-eyebrow">SECURITY OPERATIONS</span><h1>Your investigation<br />starts with evidence.</h1><p>Turn alerts and activity logs into clear findings.<br className="desktop-break" /> Understand what happened, verify the source, and decide what comes next.</p><div className="home-actions"><Link className="button primary" to="/incidents/new">Add Evidence <ArrowRight size={17} /></Link><Link className="button secondary" to="/investigations">Review Investigation <FileSearch size={17} /></Link></div></div><div className="home-visual" aria-hidden="true"><div className="shield-orbit orbit-outer" /><div className="shield-orbit orbit-inner" /><div className="hero-shield"><ShieldCheck size={92} strokeWidth={1.2} /></div><span className="orbit-label label-finding"><CircleCheck size={15} /> Traceable findings</span></div></section>
     <section className="home-process" aria-label="Investigation workflow">{[
       { number: '01', icon: UploadCloud, title: 'Bring the evidence', text: 'Describe your concern and upload audit, export or login records.' },

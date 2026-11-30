@@ -14,7 +14,7 @@ test('home, collapsible navigation and saved investigation directory work on des
   const incident = await response.json();
   await page.goto('/');
   await expect(page).toHaveTitle('Security Incident Investigation Agent');
-  await expect(page.getByRole('heading', {name: 'Your investigation starts with evidence.'})).toBeVisible();
+  await expect(page.getByRole('heading', {name: 'Choose your use case.'})).toBeVisible();
   await expect(page.locator('.brand')).toHaveText('Security Incident Investigation Agent');
   await expect(page.locator('.poc')).toHaveCount(0);
   const nav = page.getByRole('navigation', {name: 'Main navigation'});
@@ -31,7 +31,8 @@ test('home, collapsible navigation and saved investigation directory work on des
   await expect(page.getByRole('heading', {name:'Review Investigation',exact:true})).toBeVisible();
   await page.locator(`.incident-list-item[href^="/incidents/${incident.id}"]`).click();
   await expect(page).toHaveURL(new RegExp(`/incidents/${incident.id}`));
-  await expect(page.getByText(description, {exact:true})).toBeVisible();
+  await expect(page.locator('.saved-concern')).toHaveText(description);
+  await expect(page.locator('.saved-concern')).toBeVisible();
   await expect(nav.getByRole('link', {name:'Review Investigation',exact:true})).toHaveAttribute('aria-current','page');
   await page.goto('/');
   await page.screenshot({path:'../.ui-home-dark.png',fullPage:true});

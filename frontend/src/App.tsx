@@ -8,11 +8,12 @@ import Conversation from './Conversation';
 import { runName } from './runLabels';
 import AssistantName, { AssistantNameProvider } from './AssistantName';
 import AlertRefiner from './AlertRefiner';
-import { HomePage, ReviewPage, Workspace } from './Workspace';
+import { CustomerDbPage, HomePage, ReviewPage, Workspace } from './Workspace';
+import { PaymentsPage, NewPaymentReview, PaymentReviewPage } from './Payments';
 
 export default function App() {
   return <AssistantNameProvider><Workspace>
-    <Routes><Route path="/" element={<HomePage />} /><Route path="/investigations" element={<ReviewPage />} /><Route path="/incidents/new" element={<NewInvestigation />} /><Route path="/incidents/:incidentId" element={<Investigation />} /><Route path="*" element={<main className="intake-page"><ErrorBox error="This page does not exist." /><Link to="/incidents/new" className="text-button">Start an investigation <ArrowRight size={16} /></Link></main>} /></Routes>
+    <Routes><Route path="/" element={<HomePage />} /><Route path="/customer-db" element={<CustomerDbPage />} /><Route path="/payments" element={<PaymentsPage />} /><Route path="/payments/new" element={<NewPaymentReview />} /><Route path="/payments/:reviewId" element={<PaymentReviewPage />} /><Route path="/investigations" element={<ReviewPage />} /><Route path="/incidents/new" element={<NewInvestigation />} /><Route path="/incidents/:incidentId" element={<Investigation />} /><Route path="*" element={<main className="intake-page"><ErrorBox error="This page does not exist." /><Link to="/" className="text-button">Choose a use case <ArrowRight size={16} /></Link></main>} /></Routes>
   </Workspace></AssistantNameProvider>;
 }
 function Steps({ review = false }: { review?: boolean }) {

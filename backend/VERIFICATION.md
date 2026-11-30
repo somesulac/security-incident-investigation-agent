@@ -1,5 +1,25 @@
 # Verification record
 
+## Payment SIIA and typed PDF guides - 29 November 2026
+
+Added migration 0004 with durable review-scoped payment conversations, active-check context, masked source fields and citation links. Replies run through the shared leased worker with bounded context, repair/retries and publication fencing. Rule results remain immutable. Shared assistant pause/resume and provider configuration apply. Authentication/model-access errors now fail clearly without repeated transient retries or persisting provider exception detail.
+
+Full isolated PostgreSQL regression: **89 passed** in 108.09 seconds, one existing AnyIO deprecation warning. After the authentication-error handling change, payment/conversation/assistant-control checks: **19 passed** in 32.35 seconds. These are overlapping suites, not additive counts. Payment tests verify replay/concurrency behavior, history separation, original result immutability, masked context, calculated 800/700/100 values, invalid citations/numbers, pause handling and the mocked OpenAI structured-output contract.
+
+The live synthetic payment reply reached OpenAI but returned AuthenticationError. Actual model explanation quality is therefore unverified with the current credentials; valid backend credentials/model access are required. No fake fallback was published. The two requested PDFs were generated with embedded Times fonts, checked for exactly 2 and 10 pages (5 Customer DB + 5 Payment), extracted and rendered through Poppler. All rendered pages were visually reviewed, including full-size comparison/assistant pages.
+
+## Two use cases and payment assurance — 29 November 2026
+
+Added migration 0003 and separate immutable payment review/source tables, with seven deterministic workflows. Customer DB incident routes and AI provider behavior remain intact. Original payment evidence bytes, SHA-256 manifests and results publish transactionally. Source previews mask account/taxpayer IDs and omit peer history identities. There is no bank connectivity, payment enforcement or production authentication.
+
+The complete regression suite passed **83 tests** in 64.22 seconds against the isolated `poc_test` database, with the existing AnyIO deprecation warning. After final duplicate-JSON-key and unresolved-settlement-status validation changes, the payment suite passed **23 tests** in 21.26 seconds. These overlap the full suite; the counts must not be added. Tests cover seven workflow outputs, Decimal amounts, missing/ambiguous evidence, stale approvals, duplicates, unknown receipts, batch currency separation, refund totals, masked peer data, idempotent retries, immutable saved results and incident-directory isolation.
+
+All application containers built, including frontend TypeScript and production Vite compilation. Migration 0003 applied additively to the local application; `alembic check` returned `No new upgrade operations detected.` API readiness returned 200 with database, storage and provider configuration checks passing. Existing saved Customer DB incidents remain available. No paid model calls were needed for payment verification; the main investigation provider remains OpenAI.
+
+A saved payment review's complete response and manifest retained the same SHA-256 after an API service restart. All eleven downloadable examples were byte-compared with the backend fixtures and matched. Frontend-proxied readiness also returned 200 after restart.
+
+See [payment contracts](PAYMENTS.md), [UI/synthetic testing guide](../PAYMENT_TESTING.md) and [comparison scope](../PAYMENT_COMPARISON.md).
+
 ## Saved-investigation directory — 17 November 2026
 
 Added read-only paginated `GET /incidents` for Home and Review Investigation. It returns incident metadata and latest-run title/status/provider without loading full run results, source records or manifests. A grouped latest-sequence query and outer join keep draft cases visible and avoid per-incident requests. No migration or model/provider change was required. OpenAPI and integration documentation were updated.

@@ -1,5 +1,10 @@
 # Frontend verification
 
+## Payment SIIA assistant - 29 November 2026
+
+Added a review-scoped SIIA panel beneath payment results, active-check focus, saved messages, suggested questions, cited source links, queued/running/error states and shared pause/configuration handling. The seven deterministic checks are unchanged by conversation. TypeScript and Docker production build passed. Three existing payment browser workflows passed after the addition. The new read-only assistant history/mobile check passed in 6.8 seconds on rerun; its initial attempt encountered a transient nginx 502 during API replacement, resolved by restarting the frontend proxy. Actual OpenAI output could not be verified because the configured credentials were rejected; this is stated in the guide.
+
+
 ## Sidebar contact and support — 17 November 2026
 
 Added a Contact & Support card below Review Investigation and a native modal with contact details, getting-started guidance and troubleshooting for demo analysis, assistant pause and reporting an issue. The user explicitly requested dummy values: `soc-support@example.com`, `+1 202 555 0142` and `support.example.com`. These are labelled demo examples and are non-actionable text. Approved contacts can be configured through public/support.json with demo=false to enable email, phone and HTTP(S) portal links. No contact message is sent by the app.
@@ -141,3 +146,8 @@ Final regression after the report-filtering and operator-identity changes: **61 
 Final real-provider large-fixture run `196a4f3c-c4c0-4ca9-8da4-3d2521cc6882` completed using OpenAI. The 10,307-event snapshot produced the exact expected analyst_100 totals: 103 events, 100 SELECT actions/5,863 recorded read records, one EXPORT/142 recorded export records. Summary origin is `calculated-evidence-v2`; no findings needed filtering in that final sample. This validates that sample, not arbitrary future model quality. A browser rerun-observation attempt timed out before observing a POST; the rerun was submitted through the API instead.
 
 The final live Edge review check passed: exact read/export totals, all three green progress icons, account calculation citation opening Source evidence, and an enabled rerun button. Screenshot: ignored local `.ui-grounded-review.png`. The browser timeout was traced to nginx retaining the API container address after backend replacement; restarting the frontend restored the proxy. Both Git Bash startup scripts now refresh the frontend after Compose startup, and their Bash syntax checks passed. Main application remains running with OpenAI enabled; the isolated verification stack is stopped with its volumes preserved.
+# Two-use-case payment workspace — 29 November 2026
+
+Docker production build and TypeScript validation passed. Three installed-Edge Playwright payment workflows passed in 53.9 seconds with real HTTP and synthetic records: home dropdown routing, all seven checks/source previews/saved reloads, and missing-evidence/mobile behavior. The existing desktop/mobile Customer DB navigation workflow also passed separately in 20.0 seconds. No mocked API or paid model call was used.
+
+The synthetic all-workflow review produced six review results, ten matches and one not-applicable result. Tests checked changed bank instructions, masked source fields, omission of peer identities, receipt mismatch, obligation totals, batch totals, refund destination mismatch, source gaps, and page width at 390px. Customer DB intake and saved-case navigation remain available. Full suites and focused payment-suite backend results are recorded in `../backend/VERIFICATION.md`.

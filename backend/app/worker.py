@@ -5,7 +5,7 @@ import logging
 import threading
 import time
 from datetime import timedelta, timezone
-from sqlalchemy import select, or_, and_, update
+from sqlalchemy import select, or_, and_, update, case
 from .config import settings
 from .db import Session, now, uid
 from .models import Job, Run, Evidence, Event, Chunk, Finding, Citation, Question, ChatTurn
@@ -38,8 +38,9 @@ def fail_target(session, job, code, message=None):
         e = session.get(Evidence, job.target_id)
         if e and e.status not in ('READY', 'PARTIAL'):
             e.status, e.error = 'FAILED', message or code
-    elif job.kind == 'chat':
-        turn = session.get(ChatTurn, job.target_id)
+    elif job.kind in ('chat', 'payment_chat'):
+        from .models import PaymentChatTurn
+        turn = session.get(PaymentChatTurn if job.kind == 'payment_chat' else ChatTurn, job.target_id)
         if turn and turn.status != 'COMPLETED':
             turn.status, turn.error, turn.completed_at = 'FAILED', {'code': code, 'message': message or code}, now()
     else:
@@ -49,6 +50,8 @@ def fail_target(session, job, code, message=None):
 
 
 def safe_failure(exc):
+    if type(exc).__name__ in ('AuthenticationError', 'PermissionDeniedError'):
+        return 'provider_authentication_failed', 'The AI provider rejected the configured credentials or model access. Update the backend AI configuration, then send your question again. Saved checks are unchanged.'
     if isinstance(exc, GroundingError):
         return 'unsupported_model_claim', 'The response contained claims that could not be verified against the cited evidence. No new findings were published; rerun or add the missing evidence.'
     known = {
@@ -78,7 +81,7 @@ def claim():
         q = select(Job).where(or_(and_(Job.status == 'QUEUED', Job.available_at <= now()),
                                   and_(Job.status == 'RUNNING', Job.lease_until < now())))
         # Parse jobs first so accepted runs do not starve their evidence.
-        job = session.scalar(q.order_by(Job.kind.desc(), Job.available_at, Job.id)
+        job = session.scalar(q.order_by(case((Job.kind == 'parse', 0), else_=1), Job.available_at, Job.id)
                              .with_for_update(skip_locked=True).limit(1))
         if not job:
             return None
@@ -264,7 +267,10 @@ def work_once():
     pulse = threading.Thread(target=heartbeat, args=(job_id, token, stop), daemon=True)
     pulse.start()
     try:
-        if kind == 'chat':
+        if kind == 'payment_chat':
+            from .payment_conversation import process_payment_chat
+            process_payment_chat(job_id, token, target)
+        elif kind == 'chat':
             from .conversation import process_chat
             process_chat(job_id, token, target)
         else:
@@ -278,7 +284,7 @@ def work_once():
             with Session.begin() as session:
                 job = fence(session, job_id, token)
                 job.error = code
-                if job.attempts >= settings().max_job_attempts or isinstance(exc, (ValueError, UnicodeError)):
+                if job.attempts >= settings().max_job_attempts or isinstance(exc, (ValueError, UnicodeError)) or code == 'provider_authentication_failed':
                     job.status = 'FAILED'
                     fail_target(session, job, code, message)
                 else:
